@@ -36,6 +36,7 @@ void otr_fragment_queue_clear(OTR_FRAGMENT_QUEUE *queue)
 	queue->full_msg = NULL;
 	queue->msg_size = 0;
 	queue->msg_len = 0;
+	queue->last_seen = 0;
 }
 
 /*
@@ -117,9 +118,15 @@ enum otr_msg_status otr_fragment_enqueue(const char *msg,
 
 		/*
 		 * Dup the string with enough space for the NULL byte since we are
-		 * about to free it before passing it to the caller.
+		 * about to free it before passing it to the caller (who frees with
+		 * free(3)).
 		 */
-		*full_msg = g_strndup(queue->full_msg, queue->msg_len + 1);
+		*full_msg = malloc(queue->msg_len + 1);
+		if (*full_msg == NULL) {
+			otr_fragment_queue_clear(queue);
+			return OTR_MSG_ERROR;
+		}
+		memcpy(*full_msg, queue->full_msg, queue->msg_len + 1);
 		/* Reset everything. */
 		otr_fragment_queue_clear(queue);
 		ret = OTR_MSG_USE_QUEUE;
@@ -142,7 +149,7 @@ enum otr_msg_status otr_fragment_enqueue(const char *msg,
 				return OTR_MSG_ERROR;
 			}
 			/* Allocate full message buffer with an extra for NULL byte. */
-			queue->full_msg = g_new0(char, (msg_len * 2) + 1);
+			queue->full_msg = calloc((msg_len * 2) + 1, sizeof(char));
 			if (!queue->full_msg) {
 				ret = OTR_MSG_ERROR;
 				return ret;

@@ -125,6 +125,36 @@ static void reset_key_gen_state(void)
 	key_gen_state.gcry_error = GPG_ERR_NO_ERROR;
 }
 
+static struct key_gen_worker *active_key_gen_worker = NULL;
+
+static void key_gen_worker_destroy(struct key_gen_worker *worker)
+{
+	if (worker == NULL)
+		return;
+
+	if (active_key_gen_worker == worker)
+		active_key_gen_worker = NULL;
+
+	if (worker->tag)
+		g_source_remove(worker->tag);
+
+	g_io_channel_shutdown(worker->pipes[0], TRUE, NULL);
+	g_io_channel_unref(worker->pipes[0]);
+
+	g_io_channel_shutdown(worker->pipes[1], TRUE, NULL);
+	g_io_channel_unref(worker->pipes[1]);
+
+	g_free(worker);
+}
+
+void key_gen_deinit(void)
+{
+	if (active_key_gen_worker != NULL) {
+		key_gen_worker_destroy(active_key_gen_worker);
+		reset_key_gen_state();
+	}
+}
+
 /*
  * Read status event from key generation worker.
  */
@@ -132,16 +162,24 @@ static void read_key_gen_status(struct key_gen_worker *worker, GIOChannel *pipe)
 {
 	struct key_gen_event event;
 	gcry_error_t err;
+	int n;
 
 	g_return_if_fail(worker != NULL);
 
 	fcntl(g_io_channel_unix_get_fd(pipe), F_SETFL, O_NONBLOCK);
 
-	if (i_io_channel_read_block(pipe, &event, sizeof(event)) == -1) {
+	n = i_io_channel_read_block(pipe, &event, sizeof(event));
+	if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+		return;
+	}
+	if (n != (int) sizeof(event)) {
+		const char *reason = (n < 0) ? g_strerror(errno) : "unexpected EOF from keygen worker";
 		printformat(NULL, NULL, MSGLEVEL_CLIENTERROR,
 				TXT_OTR_KEYGEN_FAILED,
 				key_gen_state.account_name,
-				g_strerror(errno));
+				reason);
+		key_gen_worker_destroy(worker);
+		reset_key_gen_state();
 		return;
 	}
 
@@ -150,15 +188,7 @@ static void read_key_gen_status(struct key_gen_worker *worker, GIOChannel *pipe)
 
 	if (event.status == KEY_GEN_FINISHED || event.status == KEY_GEN_ERROR) {
 		/* Worker is done. */
-		g_source_remove(worker->tag);
-
-		g_io_channel_shutdown(worker->pipes[0], TRUE, NULL);
-		g_io_channel_unref(worker->pipes[0]);
-
-		g_io_channel_shutdown(worker->pipes[1], TRUE, NULL);
-		g_io_channel_unref(worker->pipes[1]);
-
-		g_free(worker);
+		key_gen_worker_destroy(worker);
 
 		if (event.status == KEY_GEN_ERROR) {
 			printformat(NULL, NULL, MSGLEVEL_CLIENTERROR,
@@ -175,7 +205,7 @@ static void read_key_gen_status(struct key_gen_worker *worker, GIOChannel *pipe)
 			printformat(NULL, NULL, MSGLEVEL_CLIENTERROR,
 					TXT_OTR_KEYGEN_FAILED,
 					key_gen_state.account_name,
-					gcry_strerror(key_gen_state.gcry_error));
+					gcry_strerror(err));
 		} else {
 			printformat(NULL, NULL, MSGLEVEL_CLIENTNOTICE,
 					TXT_OTR_KEYGEN_COMPLETED,
@@ -252,6 +282,7 @@ void key_gen_run(struct otr_user_state *ustate, const char *account_name)
 	if (pid > 0) {
 		/* Parent process */
 		pidwait_add(pid);
+		active_key_gen_worker = worker;
 		worker->tag = i_input_add(worker->pipes[0], I_INPUT_READ,
 		                          (GInputFunction) read_key_gen_status, worker);
 		return;
@@ -261,21 +292,14 @@ void key_gen_run(struct otr_user_state *ustate, const char *account_name)
 		/* error */
 		g_warning("Key generation failed: %s", g_strerror(errno));
 
-		if (worker->tag)
-			g_source_remove(worker->tag);
-
-		g_io_channel_shutdown(worker->pipes[0], TRUE, NULL);
-		g_io_channel_unref(worker->pipes[0]);
-
-		g_io_channel_shutdown(worker->pipes[1], TRUE, NULL);
-		g_io_channel_unref(worker->pipes[1]);
-
-		g_free(worker);
+		key_gen_worker_destroy(worker);
+		reset_key_gen_state();
 
 		return;
 	}
 
 	/* Child process */
+	umask(077);
 	key_gen_state.status = KEY_GEN_RUNNING;
 	emit_event(worker->pipes[1], KEY_GEN_RUNNING, GPG_ERR_NO_ERROR);
 
@@ -333,7 +357,7 @@ void key_write_instags(struct otr_user_state *ustate)
 	if (err == GPG_ERR_NO_ERROR) {
 		IRSSI_OTR_DEBUG("Instance tags saved in %9%s%9", filename);
 	} else {
-		IRSSI_OTR_DEBUG("Error saving instance tags: %d (%d)",
+		IRSSI_OTR_DEBUG("Error saving instance tags: %s (%s)",
 				gcry_strerror(err), gcry_strsource(err));
 	}
 
@@ -365,7 +389,7 @@ void key_load(struct otr_user_state *ustate)
 	if (err == GPG_ERR_NO_ERROR) {
 		IRSSI_OTR_DEBUG("Private keys loaded from %9%s%9", filename);
 	} else {
-		IRSSI_OTR_DEBUG("Error loading private keys: %d (%d)",
+		IRSSI_OTR_DEBUG("Error loading private keys: %s (%s)",
 				gcry_strerror(err), gcry_strsource(err));
 	}
 

@@ -69,7 +69,7 @@ static void instag_load(struct otr_user_state *ustate)
 	g_return_if_fail(ustate != NULL);
 
 	/* Getting the otr instance filename path */
-	filename = g_strdup_printf("%s%s", get_irssi_dir(), OTR_INSTAG_FILE);
+	filename = g_strdup_printf("%s/%s", get_irssi_dir(), OTR_INSTAG_FILE);
 	g_return_if_fail(filename != NULL);
 
 	ret = access(filename, F_OK);
@@ -606,35 +606,70 @@ int otr_receive(SERVER_REC *server, const char *msg, const char *from, char **ne
 
 	IRSSI_OTR_DEBUG("Receiving message: %s", msg);
 
-	ctx = otr_find_context(server, from, 1);
+	/* Look up an existing context first so non-OTR PRIVMSGs from arbitrary
+	 * nicks do not permanently allocate ConnContext + peer_context structs. */
+	ctx = otr_find_context(server, from, 0);
 	if (ctx == NULL) {
-		return ret;
+		if (strncmp(msg, OTR_MSG_BEGIN_TAG, strlen(OTR_MSG_BEGIN_TAG)) == 0) {
+			ctx = otr_find_context(server, from, 1);
+		}
 	}
 
-	/* Add peer context to OTR context if none exists */
-	if (ctx->app_data == NULL)
-		add_peer_context_cb(server, ctx);
+	if (ctx != NULL) {
+		/* Add peer context to OTR context if none exists */
+		if (ctx->app_data == NULL)
+			add_peer_context_cb(server, ctx);
 
-	opc = ctx->app_data;
-	g_return_val_if_fail(opc != NULL, -1);
+		opc = ctx->app_data;
+		g_return_val_if_fail(opc != NULL, -1);
 
-	ret = otr_fragment_enqueue(msg, &opc->frag, &full_msg);
-	switch (ret) {
-		case OTR_MSG_ORIGINAL:
-			recv_msg = msg;
-			break;
-		case OTR_MSG_USE_QUEUE:
-			recv_msg = full_msg;
-			break;
-		case OTR_MSG_WAIT_MORE:
-			IRSSI_OTR_DEBUG("Partial OTR message queued: %s", msg);
-			ret = 1;
-			g_free_not_null(full_msg);
-			return ret;
-		case OTR_MSG_ERROR:
-			ret = -1;
-			g_free_not_null(full_msg);
-			return ret;
+		/* Expire stale incomplete queues and enforce a global cap on
+		 * pending reassembly memory across all peers so a nick-cycling
+		 * flooder cannot exhaust heap memory. */
+		if (opc->frag.full_msg != NULL ||
+		    strncmp(msg, OTR_MSG_BEGIN_TAG, strlen(OTR_MSG_BEGIN_TAG)) == 0) {
+			time_t now = time(NULL);
+			size_t total_frag_bytes = 0;
+			ConnContext *c;
+
+			for (c = user_state_global->otr_state->context_root; c != NULL; c = c->next) {
+				struct otr_peer_context *p = c->app_data;
+				if (p == NULL || p->frag.full_msg == NULL)
+					continue;
+				if (p->frag.last_seen > 0 &&
+				    (now < p->frag.last_seen || now - p->frag.last_seen > OTR_FRAG_IDLE_TIMEOUT)) {
+					otr_fragment_queue_clear(&p->frag);
+					continue;
+				}
+				total_frag_bytes += p->frag.msg_size;
+			}
+			if (total_frag_bytes + strlen(msg) + 1 > OTR_FRAG_GLOBAL_MAX_SIZE) {
+				otr_fragment_queue_clear(&opc->frag);
+				return -1;
+			}
+		}
+
+		ret = otr_fragment_enqueue(msg, &opc->frag, &full_msg);
+		switch (ret) {
+			case OTR_MSG_ORIGINAL:
+				recv_msg = msg;
+				break;
+			case OTR_MSG_USE_QUEUE:
+				recv_msg = full_msg;
+				break;
+			case OTR_MSG_WAIT_MORE:
+				opc->frag.last_seen = time(NULL);
+				IRSSI_OTR_DEBUG("Partial OTR message queued: %s", msg);
+				ret = 1;
+				free(full_msg);
+				return ret;
+			case OTR_MSG_ERROR:
+				ret = -1;
+				free(full_msg);
+				return ret;
+		}
+	} else {
+		recv_msg = msg;
 	}
 
 	ret = otrl_message_receiving(user_state_global->otr_state,
@@ -659,7 +694,7 @@ int otr_receive(SERVER_REC *server, const char *msg, const char *from, char **ne
 
 	IRSSI_OTR_DEBUG("Message received.");
 
-	g_free_not_null(full_msg);
+	free(full_msg);
 
 	return ret;
 }

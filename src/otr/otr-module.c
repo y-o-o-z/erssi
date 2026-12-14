@@ -151,7 +151,12 @@ static void cmd_me(const char *data, IRC_SERVER_REC *server,
 	g_return_if_fail(msg != NULL);
 
 	/* Critical section. On error, message MUST NOT be sent */
-	otr_send(query->server, msg, target, &otrmsg);
+	if (otr_send(query->server, msg, target, &otrmsg)) {
+		g_free(msg);
+		signal_stop();
+		otrl_message_free(otrmsg);
+		return;
+	}
 	g_free(msg);
 
 	if (otrmsg == NULL) {
@@ -252,6 +257,9 @@ void otr_core_deinit(void)
 	command_unbind("me", (SIGNAL_FUNC) cmd_me);
 
 	otr_finishall(user_state_global);
+
+	/* Cancel any in-flight key generation watch before freeing ustate. */
+	key_gen_deinit();
 
 	/* Remove glib timer if any. */
 	otr_control_timer(0, NULL);

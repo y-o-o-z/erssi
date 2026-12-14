@@ -25,6 +25,7 @@
 #define IRSSI_OTR_OTR_REASSEMBLY_H
 
 #include <stddef.h>
+#include <time.h>
 
 /*
  * The reassembly code is deliberately free of any libotr type so that it
@@ -45,6 +46,10 @@
  * real OTR message (base64 of an AKE or data message) yet bounds the
  * memory a single peer can make us hold. */
 #define OTR_MSG_MAX_SIZE              (512 * 1024)
+/* Global ceiling across all peers' incomplete fragment queues, and idle
+ * timeout after which an unfinished queue is discarded. */
+#define OTR_FRAG_GLOBAL_MAX_SIZE      (2 * 1024 * 1024)
+#define OTR_FRAG_IDLE_TIMEOUT         60
 
 /* What otr_fragment_enqueue() tells the caller to do with the message. */
 enum otr_msg_status {
@@ -65,6 +70,8 @@ typedef struct otr_fragment_queue {
 	size_t msg_size;
 	/* Length of the string in full_msg, NOT counting the nul byte. */
 	size_t msg_len;
+	/* Timestamp of the last queued fragment (0 when idle). */
+	time_t last_seen;
 } OTR_FRAGMENT_QUEUE;
 
 /*
