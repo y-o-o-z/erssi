@@ -368,12 +368,16 @@ static size_t header_callback(void *ptr, size_t size, size_t nmemb, void *userda
 	gint64 max_size;
 
 	/* Log important headers for debugging */
-	if (g_ascii_strncasecmp(header, "HTTP/", 5) == 0) {
-		/* Log HTTP status line */
+	if (total >= 5 && g_ascii_strncasecmp(header, "HTTP/", 5) == 0) {
 		char status[128];
 		char *nl;
 		size_t len = total < 127 ? total : 127;
-		strncpy(status, header, len);
+
+		/* New HTTP response (e.g. after redirect): reset previous Content-Length */
+		fetch->content_length = 0;
+
+		/* Log HTTP status line */
+		memcpy(status, header, len);
 		status[len] = '\0';
 		/* Remove trailing newlines */
 		nl = strchr(status, '\r');
@@ -383,11 +387,11 @@ static size_t header_callback(void *ptr, size_t size, size_t nmemb, void *userda
 		image_preview_debug_print("FETCH: HTTP response: %s (stage=%d)", status, fetch->stage);
 	}
 
-	if (g_ascii_strncasecmp(header, "Content-Type:", 13) == 0) {
+	if (total >= 13 && g_ascii_strncasecmp(header, "Content-Type:", 13) == 0) {
 		char ctype[256];
 		char *nl;
 		size_t len = total < 255 ? total : 255;
-		strncpy(ctype, header, len);
+		memcpy(ctype, header, len);
 		ctype[len] = '\0';
 		nl = strchr(ctype, '\r');
 		if (nl) *nl = '\0';
@@ -397,8 +401,14 @@ static size_t header_callback(void *ptr, size_t size, size_t nmemb, void *userda
 	}
 
 	/* Check for Content-Length header */
-	if (g_ascii_strncasecmp(header, "Content-Length:", 15) == 0) {
-		fetch->content_length = g_ascii_strtoll(header + 15, NULL, 10);
+	if (total >= 15 && g_ascii_strncasecmp(header, "Content-Length:", 15) == 0) {
+		char val[32];
+		size_t vlen = total - 15;
+		if (vlen >= sizeof(val))
+			vlen = sizeof(val) - 1;
+		memcpy(val, header + 15, vlen);
+		val[vlen] = '\0';
+		fetch->content_length = g_ascii_strtoll(val, NULL, 10);
 		image_preview_debug_print("FETCH: Content-Length: %lld (stage=%d)",
 		                          (long long)fetch->content_length, fetch->stage);
 

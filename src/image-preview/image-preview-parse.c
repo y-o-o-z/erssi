@@ -23,49 +23,74 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Extract the raw og:image attribute value from HTML content */
+/* Extract the raw og:image attribute value from HTML content.
+ * Scans individual <meta ...> tags linearly (never crossing '<' or '>')
+ * so crafted HTML with many unclosed "<meta " prefixes cannot trigger
+ * quadratic regex backtracking on the main loop. */
 static char *extract_og_image(const char *html)
 {
-	GRegex *regex;
-	GMatchInfo *match_info;
-	char *og_image = NULL;
-	GError *error = NULL;
+	static GRegex *prop_re = NULL;
+	static GRegex *cont_re = NULL;
+	const char *p;
 
 	if (html == NULL || *html == '\0')
 		return NULL;
 
-	/* Pattern matches both attribute orders:
-	 * <meta property="og:image" content="URL">
-	 * <meta content="URL" property="og:image"> */
-	regex = g_regex_new(
-		"<meta[^>]+property=[\"']og:image[\"'][^>]+content=[\"']([^\"']+)[\"']"
-		"|<meta[^>]+content=[\"']([^\"']+)[\"'][^>]+property=[\"']og:image[\"']",
-		G_REGEX_CASELESS | G_REGEX_DOTALL, 0, &error);
-
-	if (error != NULL) {
-		g_error_free(error);
+	if (prop_re == NULL) {
+		prop_re = g_regex_new(
+			"(?:^|[\\s\"'/])property\\s*=\\s*[\"']og:image[\"']",
+			G_REGEX_CASELESS | G_REGEX_DOTALL, 0, NULL);
+	}
+	if (cont_re == NULL) {
+		cont_re = g_regex_new(
+			"(?:^|[\\s\"'/])content\\s*=\\s*(?:\"([^\"]+)\"|'([^']+)')",
+			G_REGEX_CASELESS | G_REGEX_DOTALL, 0, NULL);
+	}
+	if (prop_re == NULL || cont_re == NULL)
 		return NULL;
-	}
 
-	if (g_regex_match(regex, html, 0, &match_info)) {
-		/* Try first capture group */
-		og_image = g_match_info_fetch(match_info, 1);
-		if (og_image == NULL || *og_image == '\0') {
-			g_free(og_image);
-			/* Try second capture group */
-			og_image = g_match_info_fetch(match_info, 2);
+	for (p = html; (p = strchr(p, '<')) != NULL; p++) {
+		const char *end, *next_lt;
+		size_t tag_len;
+		GMatchInfo *mi = NULL;
+
+		if (g_ascii_strncasecmp(p, "<meta", 5) != 0)
+			continue;
+		if (p[5] != '\0' && !g_ascii_isspace((guchar) p[5]) && p[5] != '/' && p[5] != '>')
+			continue;
+
+		end = strchr(p + 5, '>');
+		if (end == NULL)
+			break;
+
+		/* If another '<' appears before '>', this "<meta" was unclosed;
+		 * advance to that '<' in linear time. */
+		next_lt = memchr(p + 5, '<', (size_t) (end - (p + 5)));
+		if (next_lt != NULL) {
+			p = next_lt - 1;
+			continue;
 		}
+
+		tag_len = (size_t) (end - (p + 5));
+		if (tag_len > 0 && tag_len <= 8192 &&
+		    g_regex_match_full(prop_re, p + 5, (gssize) tag_len, 0, 0, NULL, NULL)) {
+			if (g_regex_match_full(cont_re, p + 5, (gssize) tag_len, 0, 0, &mi, NULL)) {
+				char *val = g_match_info_fetch(mi, 1);
+				if (val == NULL || *val == '\0') {
+					g_free(val);
+					val = g_match_info_fetch(mi, 2);
+				}
+				g_match_info_free(mi);
+				if (val != NULL && *val != '\0')
+					return val;
+				g_free(val);
+			}
+		}
+
+		p = end;
 	}
 
-	g_match_info_free(match_info);
-	g_regex_unref(regex);
-
-	if (og_image == NULL || *og_image == '\0') {
-		g_free(og_image);
-		og_image = NULL;
-	}
-
-	return og_image;
+	return NULL;
 }
 
 /* The og:image value is HTML attribute text: "&amp;" in it is "&". Only
