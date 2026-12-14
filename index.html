@@ -4,22 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>erssi Shellter Edition</title>
-<meta name="description" content="The modern irssi, tuned for IRCnet. Install it without root from a signed release: ready-made for Debian 12 and 13, Ubuntu 24.04, FreeBSD 14 and 15, built from source elsewhere. Release 2026.11.9.">
+<meta name="description" content="The modern irssi, tuned for IRCnet. Install it without root from a signed release: ready-made for Debian 12 and 13, Ubuntu 24.04, FreeBSD 14 and 15, built from source elsewhere. Release 2026.12.0.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta property="og:title" content="erssi Shellter Edition 2026.11.9">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="erssi Shellter Edition 2026.12.0">
 <meta property="og:description" content="The modern irssi, tuned for IRCnet. Signed releases, no root, one install line.">
 <meta property="og:image" content="https://erssi.shellter.me/images/shellter-dark-1400.png">
+<meta property="og:image:width" content="1400">
+<meta property="og:image:height" content="660">
+<meta property="og:image:alt" content="erssi Shellter Edition in #shellter on IRCnet">
 <meta property="og:url" content="https://erssi.shellter.me/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://erssi.shellter.me/">
 <link rel="alternate" hreflang="en" href="https://erssi.shellter.me/">
 <link rel="alternate" hreflang="pl" href="https://erssi.shellter.me/pl/">
+<link rel="alternate" hreflang="x-default" href="https://erssi.shellter.me/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/Geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<svg class="sprite" aria-hidden="true">
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></symbol>
   <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></symbol>
@@ -29,7 +37,6 @@
   <symbol id="i-at" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
   <symbol id="i-panels" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M16 4v16"/></symbol>
-  <symbol id="i-code" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
   <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 1 10-10c0 3-2.5 4-4.5 4H15a2 2 0 0 0-1.5 3.3A2 2 0 0 1 12 22z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16.5" cy="10.5" r="1"/></symbol>
   <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
@@ -53,7 +60,7 @@
     </nav>
     <div class="right">
       <span class="lang"><a href="./" aria-current="page" hreflang="en" lang="en">EN</a><a href="pl/" hreflang="pl" lang="pl">PL</a></span>
-      <a class="btn gh" href="https://github.com/y-o-o-z/erssi"><svg class="icon"><use href="#i-github"/></svg><span>GitHub</span></a>
+      <a class="btn gh" href="https://github.com/y-o-o-z/erssi" aria-label="GitHub"><svg class="icon" aria-hidden="true"><use href="#i-github"/></svg><span>GitHub</span></a>
     </div>
   </div>
 </header>
@@ -64,7 +71,7 @@
       <h1>The modern irssi, tuned for <em>IRCnet</em>.</h1>
       <p class="sub">erssi Shellter Edition keeps your nick, gathers your mentions, encrypts what you ask it to and updates itself from signed releases. No root needed.</p>
       <div class="cmd">
-        <pre id="install-line"><span class="p" aria-hidden="true">$ </span>curl -fsSL https://raw.githubusercontent.com/y-o-o-z/erssi/main/shellter-install.sh | sh</pre>
+        <pre id="install-line" tabindex="0"><span class="p" aria-hidden="true">$ </span>curl -fsSL https://raw.githubusercontent.com/y-o-o-z/erssi/main/shellter-install.sh | sh</pre>
         <button class="copy" type="button" data-copy="install-line"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-label>Copy</span></button>
       </div>
       <div class="actions">
@@ -88,7 +95,7 @@
         <source media="(max-width: 640px)" type="image/webp" srcset="images/shellter-phone-dark.webp" width="1073" height="2271">
         <source media="(prefers-color-scheme: light)" type="image/webp" srcset="images/shellter-light-1400.webp 1400w, images/shellter-light-2716.webp 2716w" sizes="(min-width: 1320px) 1280px, 100vw">
         <source type="image/webp" srcset="images/shellter-dark-1400.webp 1400w, images/shellter-dark-2716.webp 2716w" sizes="(min-width: 1320px) 1280px, 100vw">
-        <img src="images/shellter-dark-1400.png" width="1400" height="660"
+        <img src="images/shellter-dark-1400.png" width="1400" height="660" fetchpriority="high"
              alt="erssi in #shellter on IRCnet. On the left the window list: Notices, IRCnet, #shellter, Mentions. In the middle yooz (yooz@staff.shellter.me) and kofany (kofany@irc.al) join and get op from oper, then people on the channel talk about what is new: zuy asks how to update from inside erssi, yooz says /update install, then /upgrade, kofany adds /set backup_auto daily, and that erssi --restore puts config, scripts and keys back, yooz says /update shows a short summary from the signed tag, jacos rebuilt one of the signed packages and got the same bytes, kofany tells saint there are ready-made FreeBSD packages, torzech says /update install worked and the TLS networks reconnected once. On the right the nick list by rank: ops kofany, oper, yooz; voiced amiantos, jacos, shellter, zuy; then the rest.">
       </picture>
     </div>
@@ -106,7 +113,7 @@
           <h3><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>End-to-end encryption, built in</h3>
           <p>RPE2E natively, wire-compatible with repartee and its WeeChat and irssi scripts: XChaCha20-Poly1305 with per-sender keys, given only to people you accept. A message that cannot be read is never hidden. It protects what you say, not who talks to whom, and it has no forward secrecy.</p>
           <figure class="crop e2e">
-            <img src="images/e2e-query.webp" width="1400" height="802" loading="lazy" alt="A real erssi query between yooz and kofany: the first encrypted message cannot be read and asks for the key, kofany is accepted with /e2e accept, then every line is read and the status bar says E2E.">
+            <img src="images/e2e-query.webp" width="1400" height="802" loading="lazy" decoding="async" alt="A real erssi query between yooz and kofany: the first encrypted message cannot be read and asks for the key, kofany is accepted with /e2e accept, then every line is read and the status bar says E2E.">
             <figcaption>A real exchange: the first message asks for the key, one /e2e accept, then everything is read.</figcaption>
           </figure>
         </article>
@@ -115,7 +122,7 @@
           <p>Your windows on the left and the channel's nicks by rank on the right. Saved layouts come back after a restart exactly as they were.</p>
           <picture class="crop nicks">
             <source media="(prefers-color-scheme: light)" srcset="images/nicklist-light.webp">
-            <img src="images/nicklist-dark.webp" width="241" height="949" loading="lazy" alt="The nick list of #shellter in erssi, by rank: ops kofany, oper and yooz in amber, voiced amiantos, jacos, shellter and zuy in blue, then the rest.">
+            <img src="images/nicklist-dark.webp" width="241" height="949" loading="lazy" decoding="async" alt="The nick list of #shellter in erssi, by rank: ops kofany, oper and yooz in amber, voiced amiantos, jacos, shellter and zuy in blue, then the rest.">
           </picture>
         </article>
         <article class="tile">
@@ -130,8 +137,8 @@
           <h3><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg>One column for every line</h3>
           <p>The <code>shellter</code> theme puts messages, events and replies under one separator, in the colours of shellter.me; <code>shellter-light</code> for light terminals.</p>
           <div class="themes">
-            <figure><figcaption>shellter</figcaption><img src="images/theme-dark.webp" width="1266" height="186" loading="lazy" alt="The same lines in the shellter theme: oper sets mode +o yooz, kofany joins, oper sets mode +o kofany, zuy asks how to update from inside erssi."></figure>
-            <figure><figcaption>shellter-light</figcaption><img src="images/theme-light.webp" width="1266" height="186" loading="lazy" alt="The same lines in the shellter-light theme."></figure>
+            <figure><figcaption>shellter</figcaption><img src="images/theme-dark.webp" width="1266" height="186" loading="lazy" decoding="async" alt="The same lines in the shellter theme: oper sets mode +o yooz, kofany joins, oper sets mode +o kofany, zuy asks how to update from inside erssi."></figure>
+            <figure><figcaption>shellter-light</figcaption><img src="images/theme-light.webp" width="1266" height="186" loading="lazy" decoding="async" alt="The same lines in the shellter-light theme."></figure>
           </div>
         </article>
         <article class="tile">
@@ -161,7 +168,7 @@
           <div class="notch" aria-hidden="true"><i></i></div>
           <picture>
             <source media="(prefers-color-scheme: light)" type="image/webp" srcset="images/shellter-phone-light.webp">
-            <img src="images/shellter-phone-dark.webp" width="1073" height="2271" loading="lazy"
+            <img src="images/shellter-phone-dark.webp" width="1073" height="2271" loading="lazy" decoding="async"
                  alt="The same #shellter conversation in erssi at 56 columns, without side panels, as on a phone over ssh: every message wraps under the separator.">
           </picture>
         </div>
@@ -188,7 +195,7 @@
         </div>
         <div class="step">
           <h3>3. Update when a release comes out</h3>
-          <p>Then <code>/upgrade</code> in the running erssi keeps your windows; TLS connections reconnect once. An erssi installed for the whole system is updated by its administrator.</p>
+          <p>Or run <code>/update install</code> from inside erssi; then <code>/upgrade</code> keeps your windows (TLS connections reconnect once). A system-wide install is updated by its administrator.</p>
           <pre>erssi --check-update
 erssi --update</pre>
         </div>
@@ -214,24 +221,27 @@ erssi --update</pre>
           <h2 id="h-verify">Every release can be checked</h2>
           <p>The installer carries the release key and the commit of every release, and installs nothing that does not match. You can check the same things by hand.</p>
         </div>
-<pre>git -c gpg.program=false -c gpg.openpgp.program=false \
+        <div class="cmd">
+          <pre id="verify-line" tabindex="0">git -c gpg.program=false -c gpg.openpgp.program=false \
     -c gpg.x509.program=false -c gpg.format=ssh \
     -c gpg.ssh.allowedSignersFile=utils/allowed_signers \
-    verify-tag shellter-v2026.11.9</pre>
+    verify-tag shellter-v2026.12.0</pre>
+          <button class="copy" type="button" data-copy="verify-line"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-label>Copy</span></button>
+        </div>
         <p>Run it in a clone of the repository; gpg is switched off so that only the SSH key counts. It must report a good signature with the fingerprint on the right. Compare it with one you got another way, for example by asking on #shellter.</p>
         <p>The network-facing parts are reviewed, fuzzed and tested under sanitizers. <a href="https://github.com/y-o-o-z/erssi/blob/main/docs/shellter/security.md">What is protected and what is not</a>.</p>
       </div>
-      <div class="release" aria-label="Release 2026.11.9">
-        <header><b>shellter-v2026.11.9</b><span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>signed</span></header>
+      <div class="release" aria-label="Release 2026.12.0">
+        <header><b>shellter-v2026.12.0</b><span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>signed</span></header>
         <dl>
-          <div><dt>Commit</dt><dd>370786133</dd></div>
+          <div><dt>Commit</dt><dd>7babb293b</dd></div>
           <div><dt>Release key</dt><dd>ED25519 SHA256:hF7dvX7vdTfqEsC9LHeujMoHf4NhWdqeBCvN6jXEDAw</dd></div>
           <div><dt>SHA256SUMS.sig</dt><dd><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>good signature, namespace erssi-release</dd></div>
-          <div><dt>debian12-amd64</dt><dd title="84f57d675809b7248c66a8689fa270159aa438a999f954bbbee9ee0b4ec51ef0">sha256 84f57d67…b4ec51ef0</dd></div>
-          <div><dt>debian13-amd64</dt><dd title="2e7fbe08f1f889aeac9f8448aa009103e10d0ec5b49ab38dace07ce609ec3f4c">sha256 2e7fbe08…609ec3f4c</dd></div>
-          <div><dt>ubuntu24-amd64</dt><dd title="ca36c834e207d3471f431fce75b507db196327e94e6dced56f72cc47789302c2">sha256 ca36c834…7789302c2</dd></div>
-          <div><dt>freebsd14-amd64</dt><dd title="e890fe822d10cdfaf0cd240176419a25e4cc5a323a19c7c379bfcfa86ad4a032">sha256 e890fe82…86ad4a032</dd></div>
-          <div><dt>freebsd15-amd64</dt><dd title="0ca38cb15b7c2a975abb7bd5d7dd8eff7410a7adaecf739280c8aaf5088d5330">sha256 0ca38cb1…5088d5330</dd></div>
+          <div><dt>debian12-amd64</dt><dd title="01ccb9774a9663bc107e682f3908a19065bb0c995bc7b17368c88f3ee6779656">sha256 01ccb977…3ee6779656</dd></div>
+          <div><dt>debian13-amd64</dt><dd title="3f7cfb43fc9f993cc483d84f67da42dcd0d4347cc0fcc89df8046d4e885bdba3">sha256 3f7cfb43…4e885bdba3</dd></div>
+          <div><dt>ubuntu24-amd64</dt><dd title="f8e388e13eeef0163bb5791ddf0935cab782acea5630dcf4410ec023b90b38cc">sha256 f8e388e1…3b90b38cc</dd></div>
+          <div><dt>freebsd14-amd64</dt><dd title="158454618b193bae35e23812d9ce0d58b35f5028784b4e21531c0d505a43a19e">sha256 15845461…05a43a19e</dd></div>
+          <div><dt>freebsd15-amd64</dt><dd title="431b45a05786c765a2a1fdbae54c242aea41b428f3950f19415f1b22fef34834">sha256 431b45a0…2fef34834</dd></div>
           <div><dt>CI</dt><dd><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>6 of 6: build, shellcheck, installer, e2e-live, sanitizers, fuzz</dd></div>
         </dl>
       </div>
@@ -241,19 +251,19 @@ erssi --update</pre>
   <section class="section" id="new" aria-labelledby="h-new">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="h-new">New in 2026.11.9</h2>
-        <p>Released on 24 November 2026. A quality and first-run release from the 2026.11 code-review follow-ups. New users get short hints that name erssi's own commands and say how to select text, the default statusbar gains an item for a new release, the docs grow a screen-reader setup and cover the image preview, and OTR fragment reassembly and the image-preview parser are now fuzzed. No protocol or on-the-wire changes.</p>
+        <h2 id="h-new">New in 2026.12.0</h2>
+        <p>Released on 14 December 2026. A security and hardening release from a full 2026.12 code review: fixes for OTR /me plaintext leak, fragment DoS and keygen worker bugs, an image-preview header over-read and og:image ReDoS, E2E save checks, revoke, [plain] casefolding and clock steps, plus installer backup symlink and setgid chmod edge cases. No protocol or on-the-wire changes.</p>
       </div>
       <ul class="changes">
-        <li><span class="tag">added</span><p><b>First-run hints that name erssi's own commands.</b> A new home now prints a short line pointing at <code>/HELP</code> to list the commands, <code>/E2E</code> to start an end-to-end encrypted talk, and <code>/MENTIONS</code> for the window that collects messages naming you.</p></li>
-        <li><span class="tag">added</span><p><b>A hint on selecting text.</b> While the mouse is tracked — the side panels and gestures are on by default — a second line says to hold Shift while dragging to select text, or how to turn the mouse off.</p></li>
-        <li><span class="tag">added</span><p><b>An "update" item in the default statusbar.</b> It shows when a newer release is available and takes no space until then, so an older config gains it on the next run; a bar you changed is left alone.</p></li>
-        <li><span class="tag">changed</span><p><b>Documentation.</b> A screen-reader-friendly setup, the image preview and its nine settings, the four mouse-gesture pages merged into one, rewritten architecture notes, and a warning that autolog and mentions_log write an end-to-end conversation to disk in clear text.</p></li>
-        <li><span class="tag">changed</span><p><b>More of the attack surface is fuzzed.</b> OTR fragment reassembly and the image preview's og:image parser are each built as a standalone unit and fuzzed from a seed corpus, and the credential-encryption refusal is locked by a test.</p></li>
-        <li><span class="tag">removed</span><p><b>A 2008 irssi TODO relic.</b> Dead notes with no bearing on the fork are gone.</p></li>
+        <li><span class="tag">fixed</span><p><b>OTR hardening.</b> <code>/me</code> no longer leaks plaintext when <code>otr_send()</code> fails, non-OTR PRIVMSGs no longer allocate permanent contexts, incomplete fragment queues have a global 2 MiB cap and 60 s timeout, keygen handles EOF/<code>fork()</code>/<code>/UNLOAD</code> with <code>umask(077)</code>, and <code>instag_load()</code> fixes its missing path slash.</p></li>
+        <li><span class="tag">fixed</span><p><b>Image preview safety.</b> <code>header_callback()</code> bounds-checks non-NUL-terminated libcurl header buffers and resets <code>content_length</code> across redirects; <code>extract_og_image()</code> scans <code>&lt;meta&gt;</code> tags linearly to avoid main-thread ReDoS.</p></li>
+        <li><span class="tag">fixed</span><p><b>E2E save checks, revoke and [plain].</b> Read-only keyring loads no longer clobber <code>load_base</code>, commands verify <code>e2e_save()</code> before sending NOTICEs, <code>/e2e revoke</code> clears pending requests and case-folded channel aliases, and <code>[plain]</code> covers RFC1459/UTF-8 and <code>+</code> channels.</p></li>
+        <li><span class="tag">fixed</span><p><b>E2E key hygiene and clock steps.</b> Outgoing pending KEYREQs expire on receipt and during pruning, <code>/e2e reverify</code> schedules outgoing key rotation, rate limiters tolerate backward clock steps, and <code>keyring_lock()</code> handles FreeBSD <code>EMLINK</code>.</p></li>
+        <li><span class="tag">fixed</span><p><b>Installer, core and fe-web.</b> Normalized internal symlinks in <code>--backup</code>, symbolic <code>chmod</code> clearing setgid/setuid bits on <code>--restore</code> and packaging, atomic installer updates, <code>O_NONBLOCK</code> + <code>st_nlink</code> in <code>update-check</code>, wiped <code>/CREDENTIAL PASSWD</code> history scrubbing, and <code>fe-web</code> filter/port checks.</p></li>
+        <li><span class="tag">removed</span><p><b>Dead and duplicated code.</b> Removed duplicate keyring/count helpers in <code>src/e2e/e2e-commands.c</code>.</p></li>
       </ul>
       <div class="after-list">
-        <a class="btn" href="https://github.com/y-o-o-z/erssi/releases/tag/shellter-v2026.11.9">Release notes</a>
+        <a class="btn" href="https://github.com/y-o-o-z/erssi/releases/tag/shellter-v2026.12.0">Release notes</a>
         <a class="btn" href="https://github.com/y-o-o-z/erssi/blob/main/NEWS">Every change since 2026.10.0</a>
       </div>
     </div>
@@ -318,7 +328,7 @@ erssi --update</pre>
       </div>
     </div>
     <div class="legal">
-      <span>erssi Shellter Edition 2026.11.9 · GPL-2.0-or-later</span>
+      <span>erssi Shellter Edition 2026.12.0 · GPL-2.0-or-later</span>
       <span><a href="./" aria-current="page">English</a> · <a href="pl/" hreflang="pl" lang="pl">Polski</a></span>
     </div>
   </div>

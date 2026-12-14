@@ -11,16 +11,29 @@
   document.querySelectorAll("button[data-copy]").forEach(function (button) {
     var label = button.querySelector("[data-label]");
     var before = label ? label.textContent : "";
+    var timer = null;
     button.addEventListener("click", function () {
       var src = document.getElementById(button.getAttribute("data-copy"));
+      if (!src) return;
       var text = src.textContent.replace(/^\$\s*/, "").trim();
       var done = function (ok) {
         if (ok && label) { label.textContent = said.done; button.setAttribute("data-done", ""); }
         if (status) status.textContent = ok ? said.ok : said.failed;
-        if (!ok) { src.focus && src.focus(); }
-        setTimeout(function () {
+        if (!ok) {
+          if (window.getSelection && document.createRange) {
+            var r = document.createRange();
+            r.selectNodeContents(src);
+            var s = window.getSelection();
+            s.removeAllRanges();
+            s.addRange(r);
+          }
+          src.focus && src.focus();
+        }
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () {
           if (label) label.textContent = before;
           button.removeAttribute("data-done");
+          timer = null;
         }, 2200);
       };
       if (navigator.clipboard && window.isSecureContext) {
