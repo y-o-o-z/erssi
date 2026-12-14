@@ -105,6 +105,7 @@ shellter-v2026.11.6 ec2e67355b0ccc6492e5cfaaa81dd63645a170f1 signed
 shellter-v2026.11.7 eab8f4a19b195d2b8fa9fb31be51c8dc957bfbd1 signed
 shellter-v2026.11.8 9c79cf2d7e249c42b327e2d12c45573fd2ffaf4c signed
 shellter-v2026.11.9 370786133e44b4b18b02205f5bf0c8be54c15e0c signed
+shellter-v2026.12.0 7babb293b177174ed1710a773875e0dd9e9e46dc signed
 "
 # who signs the releases (git allowed_signers format; utils/allowed_signers)
 # and the fingerprint of that key (ssh-keygen -lf), which every signature
