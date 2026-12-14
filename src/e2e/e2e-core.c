@@ -139,13 +139,24 @@ static void note_load_base(E2E_LOAD_STATUS status)
 }
 
 /* e2e_keyring_load_checked() of the keyring file, its base noted for the
-   next e2e_save() */
+   next e2e_save() (use ONLY on paths that will save the loaded keyring) */
 static E2E_JSON *load_checked_base(E2E_LOAD_STATUS *status, char **error)
 {
 	int lock = e2e_keyring_read_lock(keyring_file);
 	E2E_JSON *kr = e2e_keyring_load_checked(keyring_file, status, error);
 
 	note_load_base(*status);
+	e2e_keyring_read_unlock(lock);
+	return kr;
+}
+
+/* read-only load of the keyring file: must NOT touch load_base so an
+   in-flight modifying operation does not lose concurrent-writer detection */
+static E2E_JSON *load_checked_readonly(E2E_LOAD_STATUS *status, char **error)
+{
+	int lock = e2e_keyring_read_lock(keyring_file);
+	E2E_JSON *kr = e2e_keyring_load_checked(keyring_file, status, error);
+
 	e2e_keyring_read_unlock(lock);
 	return kr;
 }
@@ -443,7 +454,7 @@ static void warn_scoped_for_script(void)
 		return;
 	scoped_stat = st;
 	scoped_stat_valid = TRUE;
-	kr = load_checked_base(&status, &error);
+	kr = load_checked_readonly(&status, &error);
 	if (status == E2E_LOAD_OK && e2e_keyring_has_scoped(kr)) {
 		scoped_warned = TRUE;
 		printformat(NULL, NULL, MSGLEVEL_CLIENTERROR | MSGLEVEL_HILIGHT, TXT_E2E_MESSAGE,
@@ -919,7 +930,7 @@ gboolean e2e_window_info_for(SERVER_REC *server, WI_ITEM_REC *item, E2E_WIN_INFO
 	if (!info_item(item) || keyring_file == NULL)
 		return FALSE;
 	/* rpe2e.pl's _load_keyring_checked: a damaged file is left alone */
-	kr = load_checked_base(&status, &error);
+	kr = load_checked_readonly(&status, &error);
 	g_free(error);
 	ret = e2e_window_info_with(kr, status == E2E_LOAD_OK, item, out);
 	e2e_json_free(kr);
@@ -1105,8 +1116,14 @@ static void send_self_whois(SERVER_REC *server)
 
 static gboolean is_own_nick(SERVER_REC *server, const char *nick)
 {
-	return server != NULL && nick != NULL && server->nick != NULL &&
-	       g_ascii_strcasecmp(nick, server->nick) == 0;
+	IRC_SERVER_REC *irc;
+
+	if (server == NULL || nick == NULL || server->nick == NULL)
+		return FALSE;
+	irc = IRC_SERVER(server);
+	if (irc != NULL && irc->nick_comp_func != NULL)
+		return irc->nick_comp_func(nick, server->nick) == 0;
+	return g_ascii_strcasecmp(nick, server->nick) == 0;
 }
 
 /* registration complete: the server may give us another ident, host or
@@ -1390,7 +1407,7 @@ static gboolean gate_multiline(SERVER_REC *server, GString *str, gsize len)
 	if (memchr(str->str, '\r', len) == NULL && memchr(str->str, '\n', len) == NULL &&
 	    memchr(str->str, '\0', len) == NULL)
 		return FALSE;
-	kr = load_checked_base(&status, &error);
+	kr = load_checked_readonly(&status, &error);
 	g_free(error);
 	e2e_server_net(server, &net);
 	msg = e2e_gate_multiline(kr, status == E2E_LOAD_OK, &net, str->str, len, resolve_cb, server);
@@ -1940,7 +1957,7 @@ static void sig_server_outgoing_script(SERVER_REC *server, GString *str, int crl
 		return;
 	}
 	/* an unreadable keyring may hold such an entry: fail closed */
-	kr = load_checked_base(&status, &error);
+	kr = load_checked_readonly(&status, &error);
 	g_free(error);
 	e2e_server_net(server, &net);
 	action = e2e_script_guard(kr, status == E2E_LOAD_OK, status == E2E_LOAD_LOST,
@@ -1949,6 +1966,7 @@ static void sig_server_outgoing_script(SERVER_REC *server, GString *str, int crl
 	e2e_net_clear(&net);
 	if (action == E2E_GATE_REFUSE) {
 		e2e_print_warning(e2e_notice_item(server, target, target), "%s", msg);
+		e2e_wipe(str->str, str->len);
 		g_string_truncate(str, 0);
 		signal_stop();
 	} else if (msg != NULL) {
@@ -1986,7 +2004,9 @@ static void sig_session_save_server(SERVER_REC *server)
 		irc->cmdcount--;
 		str = g_string_new(cmd);
 		irc_server_send_and_redirect(irc, str, NULL);
+		e2e_wipe(str->str, str->len);
 		g_string_free(str, TRUE);
+		e2e_wipe(cmd, strlen(cmd));
 		g_free(cmd);
 		pump_server(irc, TRUE);
 	}
@@ -2011,7 +2031,7 @@ static gboolean gate_lets_pass(SERVER_REC *server, const char *cmd)
 
 	while (len > 0 && (cmd[len - 1] == '\n' || cmd[len - 1] == '\r'))
 		len--;
-	kr = load_checked_base(&status, &error);
+	kr = load_checked_readonly(&status, &error);
 	g_free(error);
 	e2e_server_net(server, &net);
 	if (memchr(cmd, '\r', len) != NULL || memchr(cmd, '\n', len) != NULL) {
@@ -2181,7 +2201,7 @@ static void plain_configs_load(void)
 	}
 	g_hash_table_remove_all(plain_enabled);
 	g_hash_table_remove_all(plain_configured);
-	kr = load_checked_base(&status, &error);
+	kr = load_checked_readonly(&status, &error);
 	g_free(error);
 	plain_ok = status == E2E_LOAD_OK;
 	keys = e2e_json_keys(e2e_json_get(kr, "channels"));
@@ -2200,6 +2220,47 @@ static void plain_configs_load(void)
 	plain_valid = TRUE;
 }
 
+static gboolean plain_lookup_folded(const E2E_NET *net, const char *wire)
+{
+	char *wf = e2e_casefold(wire, net->casemap);
+	GHashTableIter it;
+	gpointer kp;
+	gboolean found_scoped = FALSE, scoped_on = FALSE, legacy_on = FALSE;
+
+	if (wf == NULL)
+		return FALSE;
+	g_hash_table_iter_init(&it, plain_configured);
+	while (g_hash_table_iter_next(&it, &kp, NULL)) {
+		const char *k = kp;
+		const char *sep = strchr(k, E2E_SCOPE_SEP);
+		const char *kwire = sep != NULL ? sep + 1 : k;
+		char *kf;
+
+		if (sep != NULL) {
+			if (net->label == NULL ||
+			    (size_t) (sep - k) != strlen(net->label) ||
+			    g_ascii_strncasecmp(k, net->label, (size_t) (sep - k)) != 0)
+				continue;
+		} else if (!net->legacy_ok) {
+			continue;
+		}
+		kf = e2e_casefold(kwire, net->casemap);
+		if (kf != NULL && strcmp(kf, wf) == 0) {
+			gboolean en = g_hash_table_contains(plain_enabled, k);
+			if (sep != NULL) {
+				found_scoped = TRUE;
+				if (en)
+					scoped_on = TRUE;
+			} else if (en) {
+				legacy_on = TRUE;
+			}
+		}
+		g_free(kf);
+	}
+	g_free(wf);
+	return found_scoped ? scoped_on : legacy_on;
+}
+
 /* E2E is on for wire on net: its own config, or an old one where old
    ones are used */
 static gboolean plain_enabled_for(const E2E_NET *net, const char *wire)
@@ -2209,12 +2270,17 @@ static gboolean plain_enabled_for(const E2E_NET *net, const char *wire)
 
 	if (scoped != NULL) {
 		low = g_ascii_strdown(scoped, -1);
-		if (g_hash_table_contains(plain_configured, low))
+		if (g_hash_table_contains(plain_configured, low)) {
 			on = g_hash_table_contains(plain_enabled, low);
-		else if (net->legacy_ok) {
+		} else if (net->legacy_ok) {
 			bare = g_ascii_strdown(wire, -1);
-			on = g_hash_table_contains(plain_enabled, bare);
+			if (g_hash_table_contains(plain_configured, bare))
+				on = g_hash_table_contains(plain_enabled, bare);
+			else
+				on = plain_lookup_folded(net, wire);
 			g_free(bare);
+		} else {
+			on = plain_lookup_folded(net, wire);
 		}
 		g_free(low);
 	}
@@ -2253,8 +2319,15 @@ static void mark_plain(SERVER_REC *server, const char *data, const char *sp, con
 	readings = e2e_channel_readings(target);
 	e2e_server_net(server, &net);
 	if (readings[0] != NULL) {
-		wire = g_strdup(readings[0]);
-		on = plain_enabled_for(&net, wire);
+		int ri;
+
+		for (ri = 0; readings[ri] != NULL; ri++) {
+			if (plain_enabled_for(&net, readings[ri])) {
+				wire = g_strdup(readings[ri]);
+				on = TRUE;
+				break;
+			}
+		}
 	} else if (own) {
 		/* our line to target: its query, at whatever address */
 		if (!is_own_nick(server, target) && plain_dm != NULL) {
@@ -2615,10 +2688,22 @@ static void sig_ctcp_reply(SERVER_REC *server, const char *args, const char *nic
 	    (key = e2e_pending_inbound_key(kr, &net, sender, ctx)) != NULL) {
 		if (e2e_json_get(e2e_json_get(kr, "pending_inbound"), key) != NULL) {
 			/* their key may be here already (they answered our request):
-			   ours still goes to them only after /e2e accept */
-			gboolean have_theirs = e2e_session_has_key(e2e_json_get(e2e_json_get(kr, "incoming"), key));
+			   ours still goes to them only after /e2e accept. For a DM the
+			   peer's incoming session is stored under our own @handle. */
 			const char *stored = key + strlen(sender) + 1;
+			gboolean have_theirs;
 			char *stamp = g_strdup_printf("%s|%s|%s", server->tag, sender, stored);
+
+			if (e2e_is_channel(e2e_ctx_wire(stored))) {
+				have_theirs = e2e_session_has_key(e2e_json_get(e2e_json_get(kr, "incoming"), key));
+			} else {
+				char *own_ctx = e2e_incoming_ctx_for(server, stored);
+				char *in_key = own_ctx != NULL ? g_strdup_printf("%s|%s", sender, own_ctx) : NULL;
+				have_theirs = in_key != NULL &&
+				              e2e_session_has_key(e2e_json_get(e2e_json_get(kr, "incoming"), in_key));
+				g_free(in_key);
+				g_free(own_ctx);
+			}
 
 			/* asked again and again (their client asks with each
 			   message): told once in E2E_PENDING_NOTICE_INTERVAL,
@@ -2894,6 +2979,7 @@ void e2e_core_deinit(void)
 	scoped_warned = FALSE;
 	scoped_stat_valid = FALSE;
 	seen_stat_valid = FALSE;
+	load_base_state = BASE_UNKNOWN;
 	e2e_keyring_cache_clear(&keyring_cache);
 	exiting = FALSE;
 }

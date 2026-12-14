@@ -825,7 +825,8 @@ static void stamps_prune(GHashTable *stamps, gint64 now, int interval)
 		return;
 	g_hash_table_iter_init(&iter, stamps);
 	while (g_hash_table_iter_next(&iter, &key, &value))
-		if (*(const char *) key != '\0' && now - *(gint64 *) value >= interval)
+		if (*(const char *) key != '\0' &&
+		    (now < *(gint64 *) value || now - *(gint64 *) value >= interval))
 			g_hash_table_iter_remove(&iter);
 	pruned = g_new(gint64, 1);
 	*pruned = now;
@@ -838,7 +839,7 @@ gboolean e2e_stamp_allow(GHashTable *stamps, const char *key, int interval)
 
 	stamps_prune(stamps, now, interval);
 	stamp = g_hash_table_lookup(stamps, key);
-	if (stamp != NULL && now - *stamp < interval)
+	if (stamp != NULL && *stamp <= now && now - *stamp < interval)
 		return FALSE;
 	stamp = g_new(gint64, 1);
 	*stamp = now;
@@ -1180,7 +1181,7 @@ static gboolean check_peer(E2E_JSON *kr, const char *fp_hex, const unsigned char
 /* ---- /e2e reverify ---- */
 
 /* the members "<handle>|..." and "...|<handle>" of store; how many */
-static int remove_handle_rows(E2E_JSON *store, const char *handle)
+int e2e_remove_handle_rows(E2E_JSON *store, const char *handle)
 {
 	GPtrArray *keys = e2e_json_keys(store), *doomed = g_ptr_array_new_with_free_func(g_free);
 	char *head = g_strconcat(handle, "|", NULL), *tail = g_strconcat("|", handle, NULL);
@@ -1201,6 +1202,37 @@ static int remove_handle_rows(E2E_JSON *store, const char *handle)
 	g_free(tail);
 	return n;
 }
+
+/* mark every outgoing session where handle was a recipient for key rotation
+   before removing their recipient rows (e.g. on key replacement / purge) */
+static void mark_handle_outgoing_rotation(E2E_JSON *kr, const char *handle)
+{
+	E2E_JSON *recips = e2e_json_get(kr, "outgoing_recipients");
+	E2E_JSON *outgoing = e2e_json_get(kr, "outgoing");
+	GPtrArray *keys = e2e_json_keys(recips);
+	char *tail = g_strconcat("|", handle, NULL);
+	size_t tlen = strlen(tail);
+	guint i;
+
+	for (i = 0; i < keys->len; i++) {
+		const char *k = g_ptr_array_index(keys, i);
+		size_t klen = strlen(k);
+		char *ctx;
+		E2E_JSON *out;
+
+		if (klen <= tlen || !g_str_has_suffix(k, tail))
+			continue;
+		ctx = g_strndup(k, klen - tlen);
+		out = e2e_json_get(outgoing, ctx);
+		if (out != NULL)
+			e2e_json_set_int(out, "pending_rotation", 1);
+		g_free(ctx);
+	}
+	g_ptr_array_unref(keys);
+	g_free(tail);
+}
+
+#define remove_handle_rows e2e_remove_handle_rows
 
 /* the trust change rows filed under handle go (every one, or only those
    of change and fp) */
@@ -1538,6 +1570,7 @@ void e2e_reverify(E2E_JSON *kr, const char *who, const char *live, const char *f
 			out->removed += e2e_json_remove(e2e_json_get(kr, "peers"), copy);
 			g_free(copy);
 		}
+		mark_handle_outgoing_rotation(kr, handle);
 		out->removed += remove_handle_rows(e2e_json_get(kr, "accepted"), handle);
 		out->removed += remove_handle_rows(e2e_json_get(kr, "incoming"), handle);
 		out->removed += remove_handle_rows(e2e_json_get(kr, "outgoing_recipients"), handle);
@@ -1594,6 +1627,7 @@ void e2e_reverify(E2E_JSON *kr, const char *who, const char *live, const char *f
 				e2e_json_remove(e2e_json_get(kr, "peers"), old);
 		}
 		/* what was accepted, given and read was the old key */
+		mark_handle_outgoing_rotation(kr, handle);
 		remove_handle_rows(e2e_json_get(kr, "accepted"), handle);
 		remove_handle_rows(e2e_json_get(kr, "incoming"), handle);
 		remove_handle_rows(e2e_json_get(kr, "outgoing_recipients"), handle);
@@ -2336,6 +2370,11 @@ gboolean e2e_handle_keyrsp(E2E_JSON *kr, const E2E_NET *net, const char *sender_
 		g_free(pk);
 		goto out;
 	}
+	if (!is_fresh(e2e_json_get_int(row, "created_at", 0), E2E_PENDING_KEYREQ_TTL)) {
+		e2e_json_remove(pending, pk);
+		g_free(pk);
+		goto out;
+	}
 	have_eph = b64_member(row, "eph_sk", eph_sk, 32);
 	/* the user's own /e2e handshake - of this context: a legacy twin's
 	   request from before is no decision about this one */
@@ -2547,7 +2586,7 @@ gboolean e2e_handshake_sender_allow(GHashTable *budgets, E2E_HS_TYPE type, const
 	stamps_prune(budgets, now, E2E_KEYREQ_INBOUND_MIN_INTERVAL);
 	key = g_strconcat(names[type <= E2E_HS_REKEY ? type : 0], "|", sender, NULL);
 	b = g_hash_table_lookup(budgets, key);
-	if (b == NULL || now - b->start >= E2E_KEYREQ_INBOUND_MIN_INTERVAL) {
+	if (b == NULL || now < b->start || now - b->start >= E2E_KEYREQ_INBOUND_MIN_INTERVAL) {
 		b = g_new(HANDSHAKE_BUDGET, 1);
 		b->start = now;
 		b->count = 0;
@@ -2602,11 +2641,18 @@ E2E_ACCEPT_RESULT e2e_accept(E2E_JSON *kr, const E2E_IDENTITY *id, const char *h
 		{
 			char *peer_fp = e2e_fingerprint_hex(pub);
 			gboolean self = fp_is_own(id, peer_fp);
+			E2E_JSON *peer_rec = peer_fp != NULL ? e2e_json_get(e2e_json_get(kr, "peers"), peer_fp) : NULL;
+			gboolean peer_revoked = peer_rec != NULL &&
+			                        g_strcmp0(e2e_json_get_string(peer_rec, "status"), "revoked") == 0;
 
 			g_free(peer_fp);
 			if (self) {
 				g_free(k);
 				return E2E_ACCEPT_SELF;
+			}
+			if (peer_revoked) {
+				g_free(k);
+				return E2E_ACCEPT_FAILED;
 			}
 		}
 		*rsp = e2e_build_keyrsp_for_req(kr, id, ctx, handle, pub, eph);
@@ -2742,6 +2788,21 @@ guint e2e_nick_addresses(const E2E_JSON *kr, const char *nick)
 	n = g_hash_table_size(seen);
 	g_hash_table_destroy(seen);
 	g_ptr_array_unref(keys);
+	{
+		E2E_JSON *out_pending = e2e_json_get(kr, "pending");
+		GPtrArray *pkeys = e2e_json_keys(out_pending);
+
+		for (i = 0; i < pkeys->len; i++) {
+			const char *k = g_ptr_array_index(pkeys, i);
+			E2E_JSON *row = e2e_json_get(out_pending, k);
+
+			if (!is_fresh(e2e_json_get_int(row, "created_at", 0), E2E_PENDING_KEYREQ_TTL)) {
+				e2e_json_remove(out_pending, k);
+				n++;
+			}
+		}
+		g_ptr_array_unref(pkeys);
+	}
 	return n;
 }
 
@@ -2765,6 +2826,21 @@ guint e2e_prune_prev_keys(E2E_JSON *kr)
 		n++;
 	}
 	g_ptr_array_unref(keys);
+	{
+		E2E_JSON *out_pending = e2e_json_get(kr, "pending");
+		GPtrArray *pkeys = e2e_json_keys(out_pending);
+
+		for (i = 0; i < pkeys->len; i++) {
+			const char *k = g_ptr_array_index(pkeys, i);
+			E2E_JSON *row = e2e_json_get(out_pending, k);
+
+			if (!is_fresh(e2e_json_get_int(row, "created_at", 0), E2E_PENDING_KEYREQ_TTL)) {
+				e2e_json_remove(out_pending, k);
+				n++;
+			}
+		}
+		g_ptr_array_unref(pkeys);
+	}
 	return n;
 }
 
@@ -2787,6 +2863,21 @@ guint e2e_prune_old_requests(E2E_JSON *kr)
 		n++;
 	}
 	g_ptr_array_unref(keys);
+	{
+		E2E_JSON *out_pending = e2e_json_get(kr, "pending");
+		GPtrArray *pkeys = e2e_json_keys(out_pending);
+
+		for (i = 0; i < pkeys->len; i++) {
+			const char *k = g_ptr_array_index(pkeys, i);
+			E2E_JSON *row = e2e_json_get(out_pending, k);
+
+			if (!is_fresh(e2e_json_get_int(row, "created_at", 0), E2E_PENDING_KEYREQ_TTL)) {
+				e2e_json_remove(out_pending, k);
+				n++;
+			}
+		}
+		g_ptr_array_unref(pkeys);
+	}
 	return n;
 }
 
@@ -2826,6 +2917,21 @@ guint e2e_forget_keyreq_wire(E2E_JSON *kr, const char *wire, const char *handle)
 			n += e2e_json_remove(pending, k);
 	}
 	g_ptr_array_unref(keys);
+	{
+		E2E_JSON *out_pending = e2e_json_get(kr, "pending");
+		GPtrArray *pkeys = e2e_json_keys(out_pending);
+
+		for (i = 0; i < pkeys->len; i++) {
+			const char *k = g_ptr_array_index(pkeys, i);
+			E2E_JSON *row = e2e_json_get(out_pending, k);
+
+			if (!is_fresh(e2e_json_get_int(row, "created_at", 0), E2E_PENDING_KEYREQ_TTL)) {
+				e2e_json_remove(out_pending, k);
+				n++;
+			}
+		}
+		g_ptr_array_unref(pkeys);
+	}
 	return n;
 }
 
@@ -4052,6 +4158,14 @@ static gboolean try_decrypt_folded(const E2E_JSON *kr, const E2E_IN_PARAMS *p, c
 			continue;
 		}
 		row = row_or_twin(kr, p->net, "incoming", p->handle, ctx, TRUE, NULL);
+		if (is_trusted(row)) {
+			const char *rfp = e2e_json_get_string(row, "fingerprint");
+			E2E_JSON *prec = rfp != NULL ? e2e_json_get(e2e_json_get(kr, "peers"), rfp) : NULL;
+			if (prec != NULL && g_strcmp0(e2e_json_get_string(prec, "status"), "revoked") == 0) {
+				g_free(ctx);
+				continue;
+			}
+		}
 		if (is_trusted(row) && try_decrypt(w, row, ctx, res)) {
 			g_free(res->ctx);
 			res->ctx = ctx;

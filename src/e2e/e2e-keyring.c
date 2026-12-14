@@ -395,8 +395,7 @@ E2E_JSON *e2e_keyring_cache_load(E2E_KEYRING_CACHE *cache, const char *path,
 	gboolean have = lstat(path, &before) == 0 && S_ISREG(before.st_mode);
 	E2E_JSON *kr;
 
-	if (have && cache->kr != NULL && e2e_same_file(&before, &cache->st) &&
-	    before.st_mode == cache->st.st_mode && before.st_uid == cache->st.st_uid) {
+	if (have && cache->kr != NULL && e2e_same_file(&before, &cache->st)) {
 		*status = E2E_LOAD_OK;
 		*notice = NULL;
 		return e2e_json_copy(cache->kr);
@@ -405,8 +404,7 @@ E2E_JSON *e2e_keyring_cache_load(E2E_KEYRING_CACHE *cache, const char *path,
 	cache->reads++;
 	kr = e2e_keyring_load_status(path, status, notice);
 	if (have && *status == E2E_LOAD_OK && lstat(path, &after) == 0 &&
-	    e2e_same_file(&before, &after) && before.st_mode == after.st_mode &&
-	    before.st_uid == after.st_uid && after.st_mtim.tv_sec < time(NULL)) {
+	    e2e_same_file(&before, &after) && after.st_mtim.tv_sec < time(NULL)) {
 		cache->kr = e2e_json_copy(kr);
 		cache->st = after;
 	}
@@ -590,9 +588,9 @@ static int keyring_lock(const char *path, int how, char **error)
 {
 	struct stat st;
 	char *lp = g_strconcat(path, ".lock", NULL);
-	int fd = open(lp, O_RDWR | O_CREAT | O_NOFOLLOW | O_NOCTTY | O_CLOEXEC, 0600);
+	int fd = open(lp, O_RDWR | O_CREAT | O_NOFOLLOW | O_NONBLOCK | O_NOCTTY | O_CLOEXEC, 0600);
 
-	if (fd == -1 && errno == ELOOP) {
+	if (fd == -1 && (errno == ELOOP || (lstat(lp, &st) == 0 && S_ISLNK(st.st_mode)))) {
 		*error = g_strdup_printf("keyring NOT saved: %s is a symbolic link — remove it", lp);
 		g_free(lp);
 		return -2;

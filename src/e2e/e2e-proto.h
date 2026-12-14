@@ -258,6 +258,8 @@ int e2e_unrevoke(E2E_JSON *kr, const char *handle, const char *ctx, const char *
 /* the peer of handle is no longer revoked (its key exchanges are not
    refused any more; no session is trusted by it); TRUE when it was */
 gboolean e2e_unrevoke_peer(E2E_JSON *kr, const char *handle);
+/* remove all "<handle>|..." and "...|<handle>" entries from a keyring store; returns count */
+int e2e_remove_handle_rows(E2E_JSON *store, const char *handle);
 
 /* ---- the outbound gate ---- */
 

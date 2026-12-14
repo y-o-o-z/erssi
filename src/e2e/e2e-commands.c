@@ -226,21 +226,6 @@ static E2E_JSON *incoming_row(E2E_JSON *kr, const char *handle, const char *ctx)
 	return row;
 }
 
-/* exactly the two context forms of this server, never handle-wide */
-static void set_incoming_trust(E2E_JSON *kr, const char *handle, const char *ctx,
-                               const char *own_ctx, const char *status)
-{
-	E2E_JSON *row = incoming_row(kr, handle, ctx);
-
-	if (row != NULL)
-		e2e_json_set_string(row, "status", status);
-	if (own_ctx != NULL && strcmp(own_ctx, ctx) != 0) {
-		row = incoming_row(kr, handle, own_ctx);
-		if (row != NULL)
-			e2e_json_set_string(row, "status", status);
-	}
-}
-
 static int delete_rows(E2E_JSON *kr, const char *handle, const char *ctx, const char *own_ctx)
 {
 	static const char *const stores[] = { "incoming", "pending_inbound", NULL };
@@ -259,31 +244,6 @@ static int delete_rows(E2E_JSON *kr, const char *handle, const char *ctx, const 
 			g_free(k);
 		}
 	}
-	return n;
-}
-
-/* keys "<handle>|..." or "...|<handle>" of a store */
-static int delete_handle_keys(E2E_JSON *store, const char *handle)
-{
-	GPtrArray *keys = e2e_json_keys(store);
-	GPtrArray *doomed = g_ptr_array_new_with_free_func(g_free);
-	char *head = g_strconcat(handle, "|", NULL), *tail = g_strconcat("|", handle, NULL);
-	guint i;
-	int n;
-
-	for (i = 0; i < keys->len; i++) {
-		const char *k = g_ptr_array_index(keys, i);
-
-		if (g_str_has_prefix(k, head) || g_str_has_suffix(k, tail))
-			g_ptr_array_add(doomed, g_strdup(k));
-	}
-	g_ptr_array_unref(keys);
-	for (i = 0; i < doomed->len; i++)
-		e2e_json_remove(store, g_ptr_array_index(doomed, i));
-	n = doomed->len;
-	g_ptr_array_unref(doomed);
-	g_free(head);
-	g_free(tail);
 	return n;
 }
 
@@ -373,10 +333,11 @@ static void cmd_on(WI_ITEM_REC *item)
 			e2e_print_item(item, "%s", NOT_IN_CONTEXT);
 	} else {
 		set_channel(kr, ctx, 1, "normal", query_nick(item));
-		e2e_save(kr);
-		e2e_print_item(item, "enabled on %s (mode=normal)", shown(ctx));
-		warn_tag_label(item);
-		e2e_warn_session_only(item);
+		if (e2e_save(kr)) {
+			e2e_print_item(item, "enabled on %s (mode=normal)", shown(ctx));
+			warn_tag_label(item);
+			e2e_warn_session_only(item);
+		}
 	}
 	g_free(ctx);
 	e2e_json_free(kr);
@@ -438,9 +399,9 @@ static void cmd_off(SERVER_REC *server, WI_ITEM_REC *item, const char *who)
 				e2e_print_item(item, "E2E is not on for %s", shown(ctx));
 			} else {
 				disable_ctx(kr, ctx, NULL);
-				e2e_print_item(item, "disabled on %s", shown(ctx));
+				if (e2e_save(kr))
+					e2e_print_item(item, "disabled on %s", shown(ctx));
 			}
-			e2e_save(kr);
 		}
 	} else if (nick == NULL) {
 		wire = window_wire(kr, item, NULL);
@@ -449,8 +410,8 @@ static void cmd_off(SERVER_REC *server, WI_ITEM_REC *item, const char *who)
 		} else {
 			ctx = off_ctx(kr, &net, wire, &on);
 			disable_ctx(kr, ctx, NULL);
-			e2e_save(kr);
-			e2e_print_item(item, "disabled on %s", shown(ctx));
+			if (e2e_save(kr))
+				e2e_print_item(item, "disabled on %s", shown(ctx));
 		}
 	} else {
 		/* a query: its address only (the live one, else the one config
@@ -503,9 +464,10 @@ static void cmd_mode(WI_ITEM_REC *item, const char *mode)
 			e2e_print_item(item, "%s", NOT_IN_CONTEXT);
 	} else {
 		set_channel(kr, ctx, 1, mode, query_nick(item));
-		e2e_save(kr);
-		e2e_print_item(item, "mode=%s on %s", mode, shown(ctx));
-		e2e_warn_session_only(item);
+		if (e2e_save(kr)) {
+			e2e_print_item(item, "mode=%s on %s", mode, shown(ctx));
+			e2e_warn_session_only(item);
+		}
 	}
 	g_free(ctx);
 	e2e_json_free(kr);
@@ -523,18 +485,6 @@ static void cmd_fingerprint(WI_ITEM_REC *item)
 		e2e_identity_wipe(&id);
 	}
 	e2e_json_free(kr);
-}
-
-static guint enabled_count(const E2E_JSON *kr)
-{
-	E2E_JSON *channels = e2e_json_get(kr, "channels");
-	GPtrArray *keys = e2e_json_keys(channels);
-	guint i, n = 0;
-
-	for (i = 0; i < keys->len; i++)
-		n += e2e_ctx_enabled(kr, g_ptr_array_index(keys, i));
-	g_ptr_array_unref(keys);
-	return n;
 }
 
 /* the key exchanges a trust change blocks (e2e_trust_changes) - of ctx
@@ -593,7 +543,7 @@ static void cmd_status(WI_ITEM_REC *item)
 	guint i;
 
 	e2e_print_item(item, "identity=%s peers=%u enabled_channels=%u", str_or(fp, "(none)"),
-	               e2e_json_size(e2e_json_get(kr, "incoming")), enabled_count(kr));
+	               e2e_json_size(e2e_json_get(kr, "incoming")), e2e_enabled_count(kr));
 	/* where, by network; old entries (of no network) named as such */
 	for (i = 0; i < keys->len; i++) {
 		const char *ctx = g_ptr_array_index(keys, i);
@@ -916,7 +866,8 @@ static void cmd_handshake(SERVER_REC *server, WI_ITEM_REC *item, const char *nic
 		goto out;
 	}
 	e2e_mark_user_keyreq(kr, kreq_ctx, handle);
-	e2e_save(kr);
+	if (!e2e_save(kr))
+		goto out;
 	e2e_send_notice(server, nick, wire);
 	e2e_print_item(item, "KEYREQ sent to %s for %s", nick, shown(ctx));
 	e2e_print_debug(server, ctx, nick, "TX KEYREQ to %s for %s", nick, shown(ctx));
@@ -1230,7 +1181,10 @@ static const char *accept_handle(E2E_JSON *kr, SERVER_REC *server, WI_ITEM_REC *
 			refused = "bad_nick";
 			break;
 		}
-		e2e_save(kr);
+		if (!e2e_save(kr)) {
+			refused = "save_failed";
+			break;
+		}
 		e2e_send_notice(server, nick, rsp);
 		if (recip != NULL)
 			e2e_send_notice(server, nick, recip);
@@ -1241,7 +1195,10 @@ static const char *accept_handle(E2E_JSON *kr, SERVER_REC *server, WI_ITEM_REC *
 			e2e_print_debug(server, ctx, nick, "TX KEYREQ to %s for %s", name, shown(ctx));
 		break;
 	case E2E_ACCEPT_TRUSTED:
-		e2e_save(kr);
+		if (!e2e_save(kr)) {
+			refused = "save_failed";
+			break;
+		}
 		e2e_print_item(item, "accepted %s (%s) on %s — their next key request is answered", name,
 		               shown_text(handle), shown(ctx));
 		break;
@@ -1410,11 +1367,12 @@ static void decline_handle(E2E_JSON *kr, SERVER_REC *server, WI_ITEM_REC *item, 
 	g_free(own);
 	g_free(fp);
 	had = e2e_stop_giving_key(kr, handle, ctx);
-	e2e_save(kr);
-	e2e_print_item(item, "declined %s (%s) on %s", shown_text(nick != NULL ? nick : handle),
-	               shown_text(handle), shown(ctx));
-	if (had)
-		tell_key_kept(item, nick != NULL ? nick : handle, ctx);
+	if (e2e_save(kr)) {
+		e2e_print_item(item, "declined %s (%s) on %s", shown_text(nick != NULL ? nick : handle),
+		               shown_text(handle), shown(ctx));
+		if (had)
+			tell_key_kept(item, nick != NULL ? nick : handle, ctx);
+	}
 }
 
 /* SYNTAX: E2E DECLINE [<nick>|<ident@host>] */
@@ -1632,7 +1590,21 @@ static void cmd_revoke(WI_ITEM_REC *item, const char *nick, gboolean revoke)
 		goto out;
 	}
 	if (revoke) {
-		set_incoming_trust(kr, handle, ctx, own, "revoked");
+		char *pk = g_strdup_printf("%s|%s", handle, ctx);
+		const char *fp = e2e_find_peer_by_handle(kr, handle, NULL);
+		SERVER_REC *srv = item != NULL ? item->server : NULL;
+		E2E_NET net;
+
+		e2e_json_remove(e2e_json_get(kr, "pending_inbound"), pk);
+		g_free(pk);
+		if (srv != NULL)
+			e2e_server_net(srv, &net);
+		e2e_decline_session(kr, srv != NULL ? &net : NULL, handle, ctx, fp);
+		if (own != NULL && strcmp(own, ctx) != 0)
+			e2e_decline_session(kr, srv != NULL ? &net : NULL, handle, own, fp);
+		if (srv != NULL)
+			e2e_net_clear(&net);
+		cancel_requests(kr, handle, ctx, own);
 		/* the peer must not read along any more: drop it from the REKEY
 		   list and rotate our key */
 		e2e_stop_giving_key(kr, handle, ctx);
@@ -1643,7 +1615,8 @@ static void cmd_revoke(WI_ITEM_REC *item, const char *nick, gboolean revoke)
 	e2e_find_peer_by_handle(kr, handle, &peer);
 	if (peer != NULL)
 		e2e_json_set_string(peer, "status", revoke ? "revoked" : "trusted");
-	e2e_save(kr);
+	if (!e2e_save(kr))
+		goto out;
 	if (revoke)
 		e2e_print_item(item, "revoked %s on %s — key will rotate", nick, shown(ctx));
 	else
@@ -1707,16 +1680,17 @@ static void cmd_forget(WI_ITEM_REC *item, char **args)
 			char *copy = g_strdup(fp);
 
 			removed += e2e_json_remove(e2e_json_get(kr, "peers"), copy);
-			delete_handle_keys(e2e_json_get(kr, "seen_rekeys"), copy);
+			e2e_remove_handle_rows(e2e_json_get(kr, "seen_rekeys"), copy);
 			g_free(copy);
 		}
 		for (i = 0; stores[i] != NULL; i++)
-			removed += delete_handle_keys(e2e_json_get(kr, stores[i]), handle);
+			removed += e2e_remove_handle_rows(e2e_json_get(kr, stores[i]), handle);
 		filter_trust_changes(kr, handle, NULL);
-		e2e_save(kr);
-		e2e_print_item(item, "forgot %s (%s) globally — removed %d row(s)", who, handle, removed);
-		if (had)
-			tell_key_kept(item, who, NULL);
+		if (e2e_save(kr)) {
+			e2e_print_item(item, "forgot %s (%s) globally — removed %d row(s)", who, handle, removed);
+			if (had)
+				tell_key_kept(item, who, NULL);
+		}
 		goto out;
 	}
 	ctx = resolve_ctx(kr, item, who, &refused);
@@ -1730,10 +1704,11 @@ static void cmd_forget(WI_ITEM_REC *item, char **args)
 		goto out;
 	delete_rows(kr, handle, ctx, own);
 	had = e2e_stop_giving_key(kr, handle, ctx);
-	e2e_save(kr);
-	e2e_print_item(item, "forgotten %s on %s", who, shown(ctx));
-	if (had)
-		tell_key_kept(item, who, ctx);
+	if (e2e_save(kr)) {
+		e2e_print_item(item, "forgotten %s on %s", who, shown(ctx));
+		if (had)
+			tell_key_kept(item, who, ctx);
+	}
 out:
 	g_free(own);
 	g_free(ctx);
@@ -1812,7 +1787,7 @@ static void reverify_keyreqs(SERVER_REC *server, WI_ITEM_REC *item, E2E_JSON *kr
                              const E2E_REVERIFY *r)
 {
 	E2E_IDENTITY id;
-	gboolean have_id = FALSE, sent = FALSE;
+	gboolean have_id = FALSE;
 	guint i;
 
 	if (r->nick == NULL || !nick_sendable(r->nick))
@@ -1851,10 +1826,11 @@ static void reverify_keyreqs(SERVER_REC *server, WI_ITEM_REC *item, E2E_JSON *kr
 		wire = e2e_build_keyreq(kr, &id, kreq_ctx, r->handle, &error);
 		if (wire != NULL) {
 			e2e_mark_user_keyreq(kr, kreq_ctx, r->handle);
-			e2e_send_notice(srv, r->nick, wire);
-			e2e_print_item(item, "KEYREQ sent to %s for %s - their messages there are read once they answer",
-			               shown_text(r->nick), shown(ctx));
-			sent = TRUE;
+			if (e2e_save(kr)) {
+				e2e_send_notice(srv, r->nick, wire);
+				e2e_print_item(item, "KEYREQ sent to %s for %s - their messages there are read once they answer",
+				               shown_text(r->nick), shown(ctx));
+			}
 		} else {
 			e2e_print_item(item, "no KEYREQ to %s for %s: %s", shown_text(r->nick), shown(ctx),
 			               error);
@@ -1865,8 +1841,6 @@ static void reverify_keyreqs(SERVER_REC *server, WI_ITEM_REC *item, E2E_JSON *kr
 	}
 	if (have_id)
 		e2e_identity_wipe(&id);
-	if (sent)
-		e2e_save(kr);
 }
 
 /* the contexts where the session of a blocked answer is trusted now */

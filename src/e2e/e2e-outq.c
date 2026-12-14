@@ -133,7 +133,8 @@ void e2e_stranger_line_free(E2E_STRANGER_LINE *l)
 {
 	if (l == NULL)
 		return;
-	e2e_wipe(l->line, strlen(l->line));
+	if (l->line != NULL)
+		e2e_wipe(l->line, strlen(l->line));
 	g_free(l->line);
 	g_free(l->nick);
 	g_free(l->keyrsp_wire);
@@ -233,7 +234,11 @@ gboolean e2e_strangerq_push_after_keyrsp(E2E_STRANGERQ *q, const char *nick, con
 	E2E_STRANGER_LINE *rekey;
 	GList *tmp, *last = NULL;
 
-	if (q == NULL || nick == NULL || wire == NULL)
+	if (q == NULL || nick == NULL || wire == NULL || line == NULL)
+		return FALSE;
+	/* Bound total queued REKEYs behind existing KEYRSPs without blocking
+	 * normal REKEY attachment when q->max KEYRSPs are already queued. */
+	if (g_queue_get_length(&q->lines) >= q->max * 4)
 		return FALSE;
 	/* behind the KEYRSP, and behind the REKEYs already there: two
 	   rotations reach the peer in the order they were made */
