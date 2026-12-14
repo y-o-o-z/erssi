@@ -1,3 +1,44 @@
+shellter-v2026.12.0 2026-12-14	y-o-o-z <https://github.com/y-o-o-z/erssi>
+	erssi Shellter Edition 2026.12.0
+
+	A security and hardening release from a full 2026.12 code review.
+	It fixes an OTR /me plaintext leak on send error, an unbounded
+	OTR fragment DoS and keygen worker bugs, a heap buffer over-read
+	and og:image ReDoS in image-preview, E2E save-check, revoke,
+	[plain] casefolding and clock-step bugs, and backup symlink and
+	setgid chmod edge cases in shellter-install.sh. No protocol or
+	on-the-wire changes.
+
+	+ Fixed
+	  - OTR: /me no longer leaks plaintext when otr_send() fails;
+	    non-OTR PRIVMSGs no longer allocate permanent OTR contexts;
+	    incomplete fragment queues now have a global 2 MiB cap and
+	    60 s idle timeout; keygen worker handles EOF/short reads,
+	    fork() failure, /UNLOAD otr and sets umask(077); instag_load()
+	    no longer misses a '/' in its path
+	  - Image preview: header_callback() bounds-checks libcurl header
+	    lengths, NUL-terminates Content-Length before parsing and
+	    resets content_length across redirects; extract_og_image()
+	    scans <meta> tags linearly to avoid main-thread ReDoS
+	  - E2E: read-only keyring loads no longer clobber load_base;
+	    commands check e2e_save() before sending NOTICEs or printing
+	    success; /e2e revoke clears pending_inbound and case-folded
+	    channel aliases; [plain] covers RFC1459/UTF-8 and + channels;
+	    outgoing pending KEYREQs expire on receipt and during pruning;
+	    /e2e reverify schedules outgoing key rotation; rate limiters
+	    handle backward clock steps; keyring_lock() handles FreeBSD
+	    EMLINK and O_NONBLOCK
+	  - Installer, core and fe-web: normalize absolute internal
+	    symlinks in --backup, clear setgid/setuid bits with symbolic
+	    chmod on --restore and binary packaging, atomic installer
+	    copy, LC_ALL=C for tar -tvJf, O_NONBLOCK and st_nlink check
+	    in update-check install_log_open(), case-insensitive/wiped
+	    /CREDENTIAL PASSWD history scrub, fe-web server_list filter
+	    and server_add port/bitfield validation
+
+	+ Removed (dead code)
+	  - Duplicate keyring/count helpers in src/e2e/e2e-commands.c
+
 shellter-v2026.11.9 2026-11-24	y-o-o-z <https://github.com/y-o-o-z/erssi>
 	erssi Shellter Edition 2026.11.9
 
