@@ -1395,7 +1395,7 @@ binary_install() {
 
     step "Checking the package"
     TOP="erssi-$V-$PLATFORM"
-    tar -tJf "$STAGE/$ASSET" > "$STAGE/list" 2>> "$LOG" || die "cannot read $ASSET"
+    LC_ALL=C tar -tJf "$STAGE/$ASSET" > "$STAGE/list" 2>> "$LOG" || die "cannot read $ASSET"
     # every name below the one top directory (a leading ./ aside), none
     # going up
     awk -v t="$TOP" '{ sub(/^\.\//, "") } $0 == "" || $0 == "." { next }
@@ -1403,7 +1403,7 @@ binary_install() {
         /(^|\/)\.\.(\/|$)/ { bad = 1 } END { exit bad }' "$STAGE/list" ||
         die "$ASSET holds files outside $TOP/ - refusing to install, nothing was changed (report it)"
     # a hard link only to a file of the package
-    tar -tvJf "$STAGE/$ASSET" 2>> "$LOG" | awk -v t="$TOP" '/^h/ {
+    LC_ALL=C tar -tvJf "$STAGE/$ASSET" 2>> "$LOG" | awk -v t="$TOP" '/^h/ {
             i = index($0, " link to "); if (!i) { bad = 1; next }
             x = substr($0, i + 9); sub(/^\.\//, "", x)
             if (index(x, t "/") != 1 || x ~ /(^|\/)\.\.(\/|$)/) bad = 1 }
@@ -1529,8 +1529,14 @@ binary_install() {
         switch_link "$PREFIX/bin/erssi" ../current/bin/erssi || die "cannot link $(tilde "$PREFIX/bin/erssi")"
     fi
     # erssi --update and --rollback run the installer of the release
-    [ ! -f "$RELS/$V/share/irssi/shellter-install.sh" ] ||
-        cp "$RELS/$V/share/irssi/shellter-install.sh" "$PREFIX/share/irssi/shellter-install.sh" 2>/dev/null || true
+    if [ -f "$RELS/$V/share/irssi/shellter-install.sh" ]; then
+        _inst_tmp="$PREFIX/share/irssi/shellter-install.sh.tmp.$$"
+        if cp "$RELS/$V/share/irssi/shellter-install.sh" "$_inst_tmp" 2>/dev/null; then
+            mv -f "$_inst_tmp" "$PREFIX/share/irssi/shellter-install.sh" 2>/dev/null || rm -f "$_inst_tmp"
+        else
+            rm -f "$_inst_tmp"
+        fi
+    fi
     link_bin
     link_man binary
     drop_old_man binary
@@ -1945,8 +1951,8 @@ bk_entry() {
         fi
         r="" internal=0
         case "$t" in
-            "$BK_ROOT"/*) r=${t#"$BK_ROOT"/}; internal=1 ;;
-            "$BK_PHYS"/*) r=${t#"$BK_PHYS"/}; internal=1 ;;
+            "$BK_ROOT"/*) if r=$(bk_norm "" "${t#"$BK_ROOT"/}") && [ -n "$r" ]; then internal=1; fi ;;
+            "$BK_PHYS"/*) if r=$(bk_norm "" "${t#"$BK_PHYS"/}") && [ -n "$r" ]; then internal=1; fi ;;
             /*) ;;
             *) if r=$(bk_norm "$(bk_dir_of "$p")" "$t") && [ -n "$r" ]; then internal=1; fi ;;
         esac
@@ -2626,7 +2632,7 @@ do_restore() {
             *) bk_fail "$BK_FILE changed while it was read" ;;
         esac
     fi
-    bk_check_archive "$BK_ARC" || bk_fail "$(printf '%s' "$BK_WHY" | sed "s|$BK_ARC|$BK_FILE|")"
+    bk_check_archive "$BK_ARC" || bk_fail "$BK_FILE${BK_WHY#"$BK_ARC"}"
     n=$BK_N
     # it must fit: the unpacked size against the free space next to the home
     size=$("$BK_COMP" -dc "$BK_ARC" | wc -c | tr -d ' ')
@@ -2721,11 +2727,12 @@ do_restore() {
             }' "$BK_WORK/link.paths")
         [ -z "$bad" ] || bk_fail "the MANIFEST names the link $bad twice, or inside or through another link - refusing it"
     fi
-    # the modes: directories 0700, files 0600, executable ones 0700
-    chmod 700 "$H"
-    if ! find "$H" -type d -exec chmod 700 {} + ||
-            ! find "$H" -type f -perm -100 -exec chmod 700 {} + ||
-            ! find "$H" -type f ! -perm -100 -exec chmod 600 {} +; then
+    # the modes: directories 0700, files 0600, executable ones 0700 (symbolic
+    # ug-s,o-t clears setgid/setuid/sticky bits that GNU numeric chmod preserves)
+    chmod u=rwx,go=,ug-s,o-t "$H"
+    if ! find "$H" -type d -exec chmod u=rwx,go=,ug-s,o-t {} + ||
+            ! find "$H" -type f -perm -100 -exec chmod u=rwx,go=,ug-s,o-t {} + ||
+            ! find "$H" -type f ! -perm -100 -exec chmod u=rw,go=,ug-s,o-t {} +; then
         bk_fail "cannot set the modes in $(tilde "$BK_NEW")"
     fi
     while IFS="$(printf '\t')" read -r k p t; do
@@ -2759,7 +2766,9 @@ do_restore() {
     fi
 
     step "Checking the home"
+    _home_phys=$(cd -P -- "$HOME" 2>/dev/null && pwd -P) || _home_phys=$HOME
     case "$HOME/" in "$T"/*) bk_fail "$(tilde "$T") is your home directory or holds it, not an erssi home" ;; esac
+    case "$_home_phys/" in "$T"/*) bk_fail "$(tilde "$T") is your home directory or holds it, not an erssi home" ;; esac
     if [ -d "$T" ] && [ -n "$(ls -A "$T")" ] && [ ! -e "$T/config" ] && [ ! -e "$T/erssi.lock" ] &&
             [ ! -e "$T/default-files.sha256" ] && [ ! -e "$T/startup" ]; then
         bk_fail "$(tilde "$T") does not look like an erssi home (no config, startup or erssi.lock in it) - give the right --home"
@@ -3565,7 +3574,12 @@ link_bin
 link_man source
 drop_old_man source
 # erssi --update runs this installer (the copy of the installed release)
-cp "$SRC/shellter-install.sh" "$PREFIX/share/irssi/shellter-install.sh" 2>/dev/null || true
+_inst_tmp="$PREFIX/share/irssi/shellter-install.sh.tmp.$$"
+if cp "$SRC/shellter-install.sh" "$_inst_tmp" 2>/dev/null; then
+    mv -f "$_inst_tmp" "$PREFIX/share/irssi/shellter-install.sh" 2>/dev/null || rm -f "$_inst_tmp"
+else
+    rm -f "$_inst_tmp"
+fi
 VERSION=$("$PREFIX/bin/erssi" --version | awk '{print $2}')
 PLATFORM=""
 write_conf source

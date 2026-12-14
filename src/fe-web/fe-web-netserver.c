@@ -182,10 +182,8 @@ void fe_web_handle_server_list(WEB_CLIENT_REC *client, const char *json_str)
 		}
 
 		/* Apply network filter if specified */
-		if (filter_network != NULL && rec->chatnet != NULL) {
-			if (g_strcmp0(rec->chatnet, filter_network) != 0) {
-				continue;
-			}
+		if (filter_network != NULL && g_strcmp0(rec->chatnet, filter_network) != 0) {
+			continue;
 		}
 
 		if (!first) {
@@ -302,7 +300,8 @@ void fe_web_handle_network_add(WEB_CLIENT_REC *client, const char *json_str)
 	if (own_host != NULL) {
 		g_free_not_null(rec->own_host);
 		rec->own_host = g_strdup(own_host);
-		rec->own_ip4 = rec->own_ip6 = NULL;
+		g_free_and_null(rec->own_ip4);
+		g_free_and_null(rec->own_ip6);
 		g_free(own_host);
 	}
 	
@@ -462,6 +461,13 @@ void fe_web_handle_server_add(WEB_CLIENT_REC *client, const char *json_str)
 		g_free(request_id);
 		return;
 	}
+	if (port < 1 || port > 65535) {
+		send_command_result(client, request_id, FALSE,
+		                   "Port must be between 1 and 65535", "INVALID_PORT");
+		g_free(address);
+		g_free(request_id);
+		return;
+	}
 
 	/* Check if server already exists */
 	chatnet = fe_web_json_get_string(json_str, "chatnet");
@@ -492,13 +498,13 @@ void fe_web_handle_server_add(WEB_CLIENT_REC *client, const char *json_str)
 	g_free(password);
 	
 	if (fe_web_json_has_key(json_str, "autoconnect")) {
-		rec->autoconnect = fe_web_json_get_int(json_str, "autoconnect", 0);
+		rec->autoconnect = fe_web_json_get_int(json_str, "autoconnect", 0) != 0;
 	}
 	if (fe_web_json_has_key(json_str, "use_tls")) {
-		rec->use_tls = fe_web_json_get_int(json_str, "use_tls", 0);
+		rec->use_tls = fe_web_json_get_int(json_str, "use_tls", 0) != 0;
 	}
 	if (fe_web_json_has_key(json_str, "tls_verify")) {
-		rec->tls_verify = fe_web_json_get_int(json_str, "tls_verify", 0);
+		rec->tls_verify = fe_web_json_get_int(json_str, "tls_verify", 0) != 0;
 	}
 	
 	/* TLS certificate fields */
@@ -534,7 +540,7 @@ void fe_web_handle_server_add(WEB_CLIENT_REC *client, const char *json_str)
 		rec->starttls = fe_web_json_get_int(json_str, "starttls", 0);
 	}
 	if (fe_web_json_has_key(json_str, "no_cap")) {
-		rec->no_cap = fe_web_json_get_int(json_str, "no_cap", 0);
+		rec->no_cap = fe_web_json_get_int(json_str, "no_cap", 0) != 0;
 	}
 
 	/* Add/modify server; a changed one is written into the config too,

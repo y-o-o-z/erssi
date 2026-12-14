@@ -305,7 +305,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     fi
     # an annotated tag has its own author line and message
     if [ "$(git cat-file -t "$local_sha")" = tag ]; then
-        tagger=$(git cat-file -p "$local_sha" | sed -n 's/^tagger .*<\(.*\)>.*/\1/p')
+        tagger=$(git cat-file -p "$local_sha" | sed -n '1,/^$/s/^tagger .*<\(.*\)>.*/\1/p')
         [ "$tagger" = "$EMAIL" ] || bad "$local_ref: tagger $tagger"
         # a release tag must be signed by the release key (utils/allowed_signers);
         # what counts is the tag created on the remote, not the local name

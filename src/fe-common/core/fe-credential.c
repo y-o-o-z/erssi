@@ -62,13 +62,25 @@ static void credential_clear_command_from_history(void)
 	entry = (HISTORY_ENTRY_REC *)last->data;
 	text = entry->text;
 
-	/* Check if last command was /credential passwd */
-	if (text != NULL && (g_str_has_prefix(text, "/credential passwd ") ||
-	                     g_str_has_prefix(text, "/CREDENTIAL PASSWD "))) {
-		/* Replace password with asterisks */
-		/* Free old text and allocate masked version */
-		g_free((char *)entry->text);
-		entry->text = g_strdup("/credential passwd *****");
+	/* Check if last command was <cmdchar>credential <ws> passwd <ws> ... */
+	if (text != NULL && text[0] != '\0') {
+		const char *p = text + 1;
+		while (*p == ' ' || *p == '\t')
+			p++;
+		if (g_ascii_strncasecmp(p, "credential", 10) == 0 && (p[10] == ' ' || p[10] == '\t')) {
+			p += 10;
+			while (*p == ' ' || *p == '\t')
+				p++;
+			if (g_ascii_strncasecmp(p, "passwd", 6) == 0 && (p[6] == ' ' || p[6] == '\t')) {
+				/* Wipe plaintext password before freeing */
+				volatile char *vp = (volatile char *) entry->text;
+				size_t len = strlen(entry->text);
+				while (len-- > 0)
+					*vp++ = '\0';
+				g_free((char *) entry->text);
+				entry->text = g_strdup("/credential passwd *****");
+			}
+		}
 	}
 }
 
@@ -105,13 +117,13 @@ void cmd_credential_passwd(const char *data, SERVER_REC *server, WI_ITEM_REC *it
 
 		/* Unlock credentials in memory */
 		credential_unlock_config();
-
-		/* Immediate removal from command history */
-		credential_clear_command_from_history();
 	} else {
 		printtext(NULL, NULL, MSGLEVEL_CLIENTERROR,
 		         "Failed to set master password");
 	}
+
+	/* Always scrub the password from command history, even on failure */
+	credential_clear_command_from_history();
 }
 
 /* Removed - use standard Irssi commands:

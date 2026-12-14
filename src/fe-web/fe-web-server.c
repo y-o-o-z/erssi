@@ -1566,6 +1566,7 @@ static char *socket_path_untrusted(const char *dir)
 		if (lstat(prefix, &st) < 0) {
 			if (errno == ENOENT)
 				break;	/* the rest is created 0700 by us */
+			g_free(existing);
 			g_strfreev(parts);
 			return prefix;
 		}

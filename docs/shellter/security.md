@@ -116,7 +116,8 @@ erssi's E2E is RPE2E v1.0, the protocol of repartee and its scripts.
   which of a channel's readers wrote a line (a sender's key there is
   shared with everyone they let read, so one of them, with the server's
   help, could pass a line off as the sender's); everything on your own
-  machine, where messages are decrypted: logs, the Mentions window,
+  machine, where messages are decrypted: logs (`autolog`), the Mentions
+  window (`mentions_log`), `webjournal.pl` (`~/.erssi/journal/`),
   terminal notifications and web clients get clear text. Lines that
   arrive in clear text are shown with `[plain]` in red - in a query also
   one from another address under the peer's nick (`[plain, from

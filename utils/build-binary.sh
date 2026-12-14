@@ -570,7 +570,7 @@ done || die "strip failed"
 
 # reproducible: modes from the umask out, every entry dated to the commit,
 # in sorted order, owned by 0:0
-chmod -R u+rwX,go+rX,go-w "$PKG" || die "chmod failed"
+chmod -R u+rwX,go+rX,go-w,ug-s,o-t "$PKG" || die "chmod failed"
 TZ=UTC find "$PKG" -exec touch -h -t "$STAMP" {} + || die "cannot date the files"
 pack_tree "$PKG" "$TARBALL" "$WORK"
 say "wrote $TARBALL"

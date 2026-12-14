@@ -663,7 +663,7 @@ static gboolean set_pubkey_info(TLS_REC *tls, X509 *cert, unsigned char *cert_fi
 	/* Read the NotBefore timestamp. */
 	bio = BIO_new(BIO_s_mem());
 	ASN1_TIME_print(bio, X509_get_notBefore(cert));
-	length = BIO_read(bio, buffer, sizeof(buffer));
+	length = BIO_read(bio, buffer, sizeof(buffer) - 1);
 	if (length < 0) {
 		ret = FALSE;
 		BIO_free(bio);
@@ -676,7 +676,7 @@ static gboolean set_pubkey_info(TLS_REC *tls, X509 *cert, unsigned char *cert_fi
 	/* Read the NotAfter timestamp. */
 	bio = BIO_new(BIO_s_mem());
 	ASN1_TIME_print(bio, X509_get_notAfter(cert));
-	length = BIO_read(bio, buffer, sizeof(buffer));
+	length = BIO_read(bio, buffer, sizeof(buffer) - 1);
 	if (length < 0) {
 		ret = FALSE;
 		BIO_free(bio);
