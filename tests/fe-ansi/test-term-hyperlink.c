@@ -978,30 +978,31 @@ static void test_detect_capabilities(void)
 {
 	ANSI_TERM t;
 
-	g_unsetenv("STY");
-	g_unsetenv("TMUX");
-	g_setenv("TERM", "xterm-kitty", TRUE);
+	unsetenv("STY");
+	unsetenv("TMUX");
+	setenv("TERM", "xterm-kitty", 1);
 	memset(&t, 0, sizeof(t));
 	ansi_detect_capabilities(&t);
 	/* the test may run on a console: then the tty says no */
 	if (!isatty(0) || !g_str_has_prefix(ttyname(0), "/dev/tty"))
 		g_assert_true(t.caps.has_hyperlinks);
-	g_setenv("TERM", "linux", TRUE);
+	setenv("TERM", "linux", 1);
 	memset(&t, 0, sizeof(t));
 	ansi_detect_capabilities(&t);
 	g_assert_false(t.caps.has_hyperlinks);
-	g_setenv("TERM", "xterm-kitty", TRUE);
-	g_setenv("STY", "1.x", TRUE);
+	setenv("TERM", "xterm-kitty", 1);
+	setenv("STY", "1.x", 1);
 	memset(&t, 0, sizeof(t));
 	ansi_detect_capabilities(&t);
 	g_assert_false(t.caps.has_hyperlinks);
-	g_unsetenv("STY");
+	unsetenv("STY");
 }
 
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
 
+	g_test_add_func("/term-hyperlink/detect-capabilities", test_detect_capabilities);
 	g_test_add_func("/term-hyperlink/scan", test_scan);
 	g_test_add_func("/term-hyperlink/scan-offsets", test_scan_offsets);
 	g_test_add_func("/term-hyperlink/scan-clusters", test_scan_clusters);
@@ -1011,7 +1012,6 @@ int main(int argc, char **argv)
 	g_test_add_func("/term-hyperlink/encode-uri", test_encode_uri);
 	g_test_add_func("/term-hyperlink/make-id", test_make_id);
 	g_test_add_func("/term-hyperlink/detect", test_detect);
-	g_test_add_func("/term-hyperlink/detect-capabilities", test_detect_capabilities);
 	g_test_add_func("/term-hyperlink/term-primitives", test_term_primitives);
 	g_test_add_func("/term-hyperlink/view-wrapped", test_view_wrapped);
 	g_test_add_func("/term-hyperlink/view-partial", test_view_partial);
