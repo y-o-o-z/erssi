@@ -30,6 +30,7 @@
 #include <irssi/src/core/levels.h>
 #include <irssi/src/core/core.h>
 #include <irssi/src/core/settings.h>
+#include <irssi/src/lib-config/iconfig.h>
 #include <irssi/src/core/session.h>
 #include <irssi/src/core/servers.h>
 #include <irssi/src/core/relocate.h>
@@ -131,10 +132,35 @@ static gboolean dir_has_pl_scripts(const char *path)
 	return found;
 }
 
+static gboolean has_perl_config(void)
+{
+	CONFIG_NODE *node;
+	const char *val;
+
+	node = iconfig_node_traverse("settings/perl/core", FALSE);
+	if (node != NULL) {
+		val = config_node_get_str(node, "perl_use_lib", NULL);
+		if (val != NULL && *val != '\0')
+			return TRUE;
+	}
+	node = iconfig_node_traverse("settings/perl", FALSE);
+	if (node != NULL) {
+		val = config_node_get_str(node, "perl_use_lib", NULL);
+		if (val != NULL && *val != '\0')
+			return TRUE;
+	}
+	return FALSE;
+}
+
 static gboolean has_autorun_perl_scripts(void)
 {
-	char *path = g_strdup_printf("%s/scripts/autorun", get_irssi_dir());
-	gboolean found = dir_has_pl_scripts(path);
+	char *path;
+	gboolean found;
+
+	if (has_perl_config())
+		return TRUE;
+	path = g_strdup_printf("%s/scripts/autorun", get_irssi_dir());
+	found = dir_has_pl_scripts(path);
 	g_free(path);
 	return found;
 }
