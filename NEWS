@@ -1,5 +1,5 @@
-shellter-v2026.12.1 2026-12-15	y-o-o-z <https://github.com/y-o-o-z/erssi>
-	erssi Shellter Edition 2026.12.1
+shellter-v2026.12.2 2026-12-15	y-o-o-z <https://github.com/y-o-o-z/erssi>
+	erssi Shellter Edition 2026.12.2
 
 	A performance, memory and IRCv3 release. It adds lazy-loading
 	for optional Perl and OTR modules, cuts sidepanel allocations
