@@ -77,9 +77,10 @@ void apply_reservations_all(void)
 	}
 }
 
-/* The rows the panels cover: from the first text row of the highest main
- * window to the last text row of the lowest one. FALSE when there are
- * none (no main window, or a screen too low for any text). */
+/* The rows the panels cover: from the first line of the highest main
+ * window to the last line of the lowest one (including rows occupied by
+ * per-window statusbars, which only draw between the panels). FALSE when
+ * there are none. */
 static gboolean panel_rows(int *y, int *h)
 {
 	GSList *tmp;
@@ -87,8 +88,8 @@ static gboolean panel_rows(int *y, int *h)
 
 	for (tmp = mainwindows; tmp != NULL; tmp = tmp->next) {
 		MAIN_WINDOW_REC *mw = tmp->data;
-		int first = mw->first_line + mw->statusbar_lines_top;
-		int last = mw->last_line - mw->statusbar_lines_bottom;
+		int first = mw->first_line;
+		int last = mw->last_line;
 
 		if (top < 0 || first < top)
 			top = first;
@@ -123,8 +124,8 @@ GArray *sp_right_band_rows(void)
 
 	for (tmp = mainwindows; tmp != NULL; tmp = tmp->next) {
 		MAIN_WINDOW_REC *mw = tmp->data;
-		int first = mw->first_line + mw->statusbar_lines_top;
-		int last = mw->last_line - mw->statusbar_lines_bottom;
+		int first = mw->first_line;
+		int last = mw->last_line;
 		SP_BAND_ROWS *band = NULL;
 
 		for (i = 0; i < bands->len && band == NULL; i++) {
@@ -580,9 +581,8 @@ void draw_panel_borders(void)
 
 			if (border_x < screen_reserved_left)
 				continue;
-			for (y = 0; y < mw->height - mw->statusbar_lines; y++)
-				gui_printtext_window_border(border_x,
-				                            mw->first_line + mw->statusbar_lines_top + y);
+			for (y = mw->first_line; y <= mw->last_line; y++)
+				gui_printtext_window_border(border_x, y);
 		}
 	}
 
