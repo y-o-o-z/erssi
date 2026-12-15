@@ -587,6 +587,24 @@ static void irc_init_server(IRC_SERVER_REC *server)
 	                              (GInputFunction) irc_parse_incoming, server);
 }
 
+static void event_batch(IRC_SERVER_REC *server, const char *data)
+{
+	char *params, *ref, *type;
+	void *free_arg;
+
+	g_return_if_fail(server != NULL);
+	g_return_if_fail(data != NULL);
+
+	params = event_get_params(data, 2 | PARAM_FLAG_GETREST, &ref, &type);
+	free_arg = params;
+	if (ref != NULL && ref[0] == '+') {
+		signal_emit("irc batch start", 3, server, ref + 1, type != NULL ? type : "");
+	} else if (ref != NULL && ref[0] == '-') {
+		signal_emit("irc batch end", 2, server, ref + 1);
+	}
+	cmd_params_free(free_arg);
+}
+
 void irc_irc_init(void)
 {
 	signal_add("server event", (SIGNAL_FUNC) irc_server_event);
@@ -594,6 +612,7 @@ void irc_irc_init(void)
 	signal_add("server connected", (SIGNAL_FUNC) irc_init_server);
 	signal_add("server connection switched", (SIGNAL_FUNC) irc_init_server);
 	signal_add("server incoming", (SIGNAL_FUNC) irc_parse_incoming_line);
+	signal_add("event batch", (SIGNAL_FUNC) event_batch);
 
 	current_server_event = NULL;
 	signal_default_event = signal_get_uniq_id("default event");
@@ -604,6 +623,7 @@ void irc_irc_init(void)
 
 void irc_irc_deinit(void)
 {
+	signal_remove("event batch", (SIGNAL_FUNC) event_batch);
 	signal_remove("server event", (SIGNAL_FUNC) irc_server_event);
 	signal_remove("server event tags", (SIGNAL_FUNC) irc_server_event_tags);
 	signal_remove("server connected", (SIGNAL_FUNC) irc_init_server);

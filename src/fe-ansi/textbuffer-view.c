@@ -22,13 +22,23 @@
 
 #include "module.h"
 #include <irssi/src/core/levels.h>
+#include <irssi/src/core/commands.h>
+#include <irssi/src/core/modules.h>
+#include <irssi/src/core/channels.h>
+#include <irssi/src/core/nicklist.h>
 #include <irssi/src/core/signals.h>
 #include <irssi/src/core/utf8.h>
 #include <irssi/src/fe-common/core/formats.h>
+#include <irssi/src/fe-common/core/printtext.h>
 #include <irssi/src/fe-ansi/textbuffer-formats.h>
 #include <irssi/src/fe-ansi/textbuffer-view.h>
 #include <irssi/src/fe-ansi/textbuffer-unformat.h>
 #include <irssi/src/fe-ansi/term-hyperlink.h>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
+#include <sys/resource.h>
+#include <unistd.h>
 
 typedef struct {
 	char *name;
@@ -36,9 +46,9 @@ typedef struct {
 } BOOKMARK_REC;
 
 /* how often to scan line cache for lines not accessed for a while (ms) */
-#define LINE_CACHE_CHECK_TIME (5*60*1000)
+#define LINE_CACHE_CHECK_TIME (2*60*1000)
 /* how long to keep line cache in memory (seconds) */
-#define LINE_CACHE_KEEP_TIME (10*60)
+#define LINE_CACHE_KEEP_TIME (3*60)
 
 static int linecache_tag;
 static GSList *views;
@@ -1439,6 +1449,7 @@ static int sig_check_linecache(void)
 {
 	GSList *tmp, *caches;
 	time_t now;
+	guint removed = 0;
 
 	now = time(NULL);
 	caches = NULL;
@@ -1454,21 +1465,117 @@ static int sig_check_linecache(void)
 			continue;
 
 		caches = g_slist_append(caches, rec->cache);
-		g_hash_table_foreach_remove(rec->cache->line_cache,
+		removed += g_hash_table_foreach_remove(rec->cache->line_cache,
 					    (GHRFunc) line_cache_check_remove,
 					    &now);
 	}
 
 	g_slist_free(caches);
+#ifdef __GLIBC__
+	if (removed > 0)
+		malloc_trim(0);
+#else
+	(void) removed;
+#endif
 	return 1;
+}
+
+static unsigned long get_process_rss_kb(void)
+{
+#ifdef __linux__
+	FILE *f = fopen("/proc/self/statm", "r");
+	if (f != NULL) {
+		unsigned long size_pages = 0, rss_pages = 0;
+		if (fscanf(f, "%lu %lu", &size_pages, &rss_pages) == 2) {
+			long page_kb = sysconf(_SC_PAGESIZE) / 1024;
+			fclose(f);
+			if (page_kb > 0)
+				return rss_pages * (unsigned long) page_kb;
+		} else {
+			fclose(f);
+		}
+	}
+#endif
+	{
+		struct rusage ru;
+		if (getrusage(RUSAGE_SELF, &ru) == 0) {
+#ifdef __APPLE__
+			return (unsigned long) (ru.ru_maxrss / 1024);
+#else
+			return (unsigned long) ru.ru_maxrss;
+#endif
+		}
+	}
+	return 0;
+}
+
+/* SYNTAX: MEMSTAT */
+static void cmd_memstat(const char *data, SERVER_REC *server, WI_ITEM_REC *item)
+{
+	GSList *tmp, *seen_buffers = NULL, *seen_caches = NULL;
+	unsigned long total_lines = 0, total_cached = 0;
+	unsigned long total_nicks = 0, total_channels = 0;
+	unsigned long rss_kb;
+	GString *mod_names;
+
+	(void) data;
+	(void) server;
+	(void) item;
+
+	for (tmp = views; tmp != NULL; tmp = tmp->next) {
+		TEXT_BUFFER_VIEW_REC *rec = tmp->data;
+		if (rec->buffer != NULL && g_slist_find(seen_buffers, rec->buffer) == NULL) {
+			seen_buffers = g_slist_prepend(seen_buffers, rec->buffer);
+			total_lines += rec->buffer->lines_count;
+		}
+		if (rec->cache != NULL && g_slist_find(seen_caches, rec->cache) == NULL) {
+			seen_caches = g_slist_prepend(seen_caches, rec->cache);
+			total_cached += g_hash_table_size(rec->cache->line_cache);
+		}
+	}
+	g_slist_free(seen_buffers);
+	g_slist_free(seen_caches);
+
+	for (tmp = channels; tmp != NULL; tmp = tmp->next) {
+		CHANNEL_REC *ch = tmp->data;
+		total_channels++;
+		if (ch->nicks != NULL)
+			total_nicks += g_hash_table_size(ch->nicks);
+	}
+
+	mod_names = g_string_new(NULL);
+	for (tmp = modules; tmp != NULL; tmp = tmp->next) {
+		MODULE_REC *mod = tmp->data;
+		if (mod_names->len > 0)
+			g_string_append(mod_names, ", ");
+		g_string_append(mod_names, mod->name);
+	}
+
+	rss_kb = get_process_rss_kb();
+	{
+		char *line1 = g_strdup_printf(
+		    "Memory: RSS %.1f MB | Scrollback: %lu lines | Line cache: %lu lines",
+		    rss_kb / 1024.0, total_lines, total_cached);
+		char *line2 = g_strdup_printf(
+		    "State: %u windows | %lu channels (%lu nicks) | Modules (%u): %s",
+		    g_slist_length(views), total_channels, total_nicks,
+		    g_slist_length(modules), mod_names->str);
+		printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "%s", line1);
+		printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "%s", line2);
+		g_free(line1);
+		g_free(line2);
+	}
+	g_string_free(mod_names, TRUE);
 }
 
 void textbuffer_view_init(void)
 {
 	linecache_tag = g_timeout_add(LINE_CACHE_CHECK_TIME, (GSourceFunc) sig_check_linecache, NULL);
+	command_bind("memstat", NULL, (SIGNAL_FUNC) cmd_memstat);
 }
 
 void textbuffer_view_deinit(void)
 {
+	command_unbind("memstat", (SIGNAL_FUNC) cmd_memstat);
 	g_source_remove(linecache_tag);
 }

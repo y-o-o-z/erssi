@@ -23,6 +23,7 @@
 #include <irssi/src/fe-ansi/module-formats.h>
 #include <irssi/src/fe-ansi/default-files.h>
 #include "default-files-known.h"
+#include <irssi/src/core/commands.h>
 #include <irssi/src/core/modules-load.h>
 #include <irssi/src/core/args.h>
 #include <irssi/src/core/signals.h>
@@ -108,12 +109,108 @@ static void sig_settings_userinfo_changed(gpointer changedp)
 	user_settings_changed = GPOINTER_TO_UINT(changedp);
 }
 
+static gboolean lazy_perl_bound = FALSE;
+static gboolean lazy_otr_bound = FALSE;
+
+static gboolean dir_has_pl_scripts(const char *path)
+{
+	GDir *dir;
+	const char *name;
+	gboolean found = FALSE;
+
+	dir = g_dir_open(path, 0, NULL);
+	if (dir == NULL)
+		return FALSE;
+	while ((name = g_dir_read_name(dir)) != NULL) {
+		if (g_str_has_suffix(name, ".pl")) {
+			found = TRUE;
+			break;
+		}
+	}
+	g_dir_close(dir);
+	return found;
+}
+
+static gboolean has_autorun_perl_scripts(void)
+{
+	char *path = g_strdup_printf("%s/scripts/autorun", get_irssi_dir());
+	gboolean found = dir_has_pl_scripts(path);
+	g_free(path);
+	return found;
+}
+
+static gboolean has_otr_state(void)
+{
+	char *p1 = g_strdup_printf("%s/otr", get_irssi_dir());
+	char *p2 = g_strdup_printf("%s/otr.key", get_irssi_dir());
+	gboolean found = g_file_test(p1, G_FILE_TEST_IS_DIR) || g_file_test(p2, G_FILE_TEST_EXISTS);
+	g_free(p1);
+	g_free(p2);
+	return found;
+}
+
+static void cmd_lazy_perl(const char *data, SERVER_REC *server, WI_ITEM_REC *item);
+
+static void lazy_perl_unbind(void)
+{
+	if (!lazy_perl_bound)
+		return;
+	lazy_perl_bound = FALSE;
+	command_unbind("script", (SIGNAL_FUNC) cmd_lazy_perl);
+	command_unbind("run", (SIGNAL_FUNC) cmd_lazy_perl);
+}
+
+static void cmd_lazy_perl(const char *data, SERVER_REC *server, WI_ITEM_REC *item)
+{
+	const char *sig = signal_get_emitted();
+	lazy_perl_unbind();
+	signal_emit("command load", 1, "-silent perl");
+	if (sig != NULL)
+		signal_emit(sig, 3, data, server, item);
+}
+
+static void cmd_lazy_otr(const char *data, SERVER_REC *server, WI_ITEM_REC *item);
+
+static void lazy_otr_unbind(void)
+{
+	if (!lazy_otr_bound)
+		return;
+	lazy_otr_bound = FALSE;
+	command_unbind("otr", (SIGNAL_FUNC) cmd_lazy_otr);
+}
+
+static void cmd_lazy_otr(const char *data, SERVER_REC *server, WI_ITEM_REC *item)
+{
+	lazy_otr_unbind();
+	signal_emit("command load", 1, "-silent otr");
+	signal_emit("command otr", 3, data, server, item);
+}
+
 static void sig_autoload_modules(void)
 {
 	char **list, **module;
+	gboolean lazy = settings_get_bool("lazy_load_modules");
+
 	list = g_strsplit_set(settings_get_str("autoload_modules"), " ,", -1);
 	for (module = list; *module != NULL; module++) {
 		char *tmp;
+		if (**module == '\0')
+			continue;
+		if (lazy && g_strcmp0(*module, "perl") == 0 && !has_autorun_perl_scripts()) {
+			if (!lazy_perl_bound) {
+				lazy_perl_bound = TRUE;
+				command_bind("script", NULL, (SIGNAL_FUNC) cmd_lazy_perl);
+				command_bind("run", NULL, (SIGNAL_FUNC) cmd_lazy_perl);
+			}
+			continue;
+		}
+		if (lazy && g_strcmp0(*module, "otr") == 0 && !has_otr_state()) {
+			if (!lazy_otr_bound) {
+				lazy_otr_bound = TRUE;
+				command_bind("otr", NULL, (SIGNAL_FUNC) cmd_lazy_otr);
+			}
+			continue;
+		}
 		if ((tmp = strchr(*module, ':')) != NULL)
 			*tmp = ' ';
 		tmp = g_strdup_printf("-silent %s", *module);
@@ -358,6 +455,8 @@ static void textui_deinit(void)
 
 	dirty_check(); /* one last time to print any quit messages */
 	signal_remove("settings userinfo changed", (SIGNAL_FUNC) sig_settings_userinfo_changed);
+	lazy_perl_unbind();
+	lazy_otr_unbind();
 	signal_remove("module autoload", (SIGNAL_FUNC) sig_autoload_modules);
 	signal_remove("gui exit", (SIGNAL_FUNC) sig_exit);
 

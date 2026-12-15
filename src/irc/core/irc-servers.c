@@ -292,6 +292,8 @@ static void server_init_1(IRC_SERVER_REC *server)
 	irc_cap_toggle(server, CAP_ACCOUNT_NOTIFY, TRUE);
 	irc_cap_toggle(server, CAP_SELF_MESSAGE, TRUE);
 	irc_cap_toggle(server, CAP_SERVER_TIME, TRUE);
+	irc_cap_toggle(server, CAP_BATCH, TRUE);
+	irc_cap_toggle(server, CAP_LABELED_RESPONSE, TRUE);
 	if (!conn->use_tls && (conn->starttls || !conn->disallow_starttls)) {
 		irc_cap_toggle(server, CAP_STARTTLS, TRUE);
 	}

@@ -27,6 +27,8 @@
 #define CAP_ACCOUNT_NOTIFY "account-notify"
 #define CAP_SELF_MESSAGE "znc.in/self-message"
 #define CAP_SERVER_TIME "server-time"
+#define CAP_BATCH "batch"
+#define CAP_LABELED_RESPONSE "labeled-response"
 #define CAP_STARTTLS "tls"
 
 /* returns IRC_SERVER_REC if it's IRC server, NULL if it isn't */

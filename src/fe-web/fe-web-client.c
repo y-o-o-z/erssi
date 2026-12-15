@@ -249,17 +249,11 @@ static void handle_message(WEB_CLIENT_REC *client, const char *json)
 		if (channel != NULL && server_tag != NULL) {
 			server = IRC_SERVER(server_find_tag(server_tag));
 			if (server != NULL) {
-				/* Execute physical NAMES command in IRC */
-				char *cmd = g_strdup_printf("NAMES %s", channel);
-				irc_send_cmd(server, cmd);
-				g_free(cmd);
-
-				/* Send nicklist from irssi's current state
-				 * (irssi tracks nicklist automatically and updates it when
-				 * NAMES response arrives, so we trust irssi's internal state) */
+				/* Serve nicklist directly from erssi's live internal state
+				 * without sending physical NAMES to the IRC server (which
+				 * would spam raw 353/366 replies into the terminal window). */
 				chanrec = irc_channel_find(server, channel);
 				if (chanrec != NULL) {
-					/* Use the helper function to send full nicklist */
 					fe_web_send_nicklist_for_channel(server, chanrec);
 				}
 			}

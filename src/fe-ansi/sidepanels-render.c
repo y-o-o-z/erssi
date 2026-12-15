@@ -916,12 +916,10 @@ static int draw_right_band(SP_MAINWIN_CTX *ctx, SP_RIGHT_BAND *band, int width)
 		if (!nick_prefix || *nick_prefix == '\0')
 			nick_prefix = "~&@%+"; /* fallback for servers without PREFIX */
 
-		/* Sort all nicks using official nicklist_compare with server's prefix order */
-		sorted_nicks = g_slist_copy(nicks);
-		sorted_nicks = g_slist_sort_with_data(sorted_nicks,
+		/* Sort all nicks in-place (nicklist_getnicks already returns a new GSList) */
+		sorted_nicks = g_slist_sort_with_data(nicks,
 		                                      (GCompareDataFunc) nick_display_compare_with_server,
 		                                      (gpointer) nick_prefix);
-		g_slist_free(nicks);
 
 		/* Count total nicks and clamp scroll offset */
 		total_items = g_slist_length(sorted_nicks);
@@ -1198,7 +1196,10 @@ void redraw_both_panels_only(const char *event_name)
 	term_refresh_thaw();
 }
 
-/* Batching system for efficient redraws */
+/* Batching system for efficient redraws (adaptive under netsplit/flood bursts) */
+static gint64 last_batch_us = 0;
+static int batch_burst_count = 0;
+
 static gboolean batched_redraw_timeout(gpointer data)
 {
 	const char *event_name = (const char *) data;
@@ -1206,18 +1207,27 @@ static gboolean batched_redraw_timeout(gpointer data)
 	redraw_both_panels_only(event_name);
 	redraw_pending = FALSE;
 	redraw_timer_tag = -1;
+	last_batch_us = g_get_monotonic_time();
+	batch_burst_count = 0;
 	return FALSE; /* Don't repeat */
 }
 
 void schedule_batched_redraw(const char *event_name)
 {
+	int delay;
+
 	if (redraw_pending) {
-		/* Already scheduled, just update the event name if needed */
+		batch_burst_count++;
 		return;
 	}
 
 	redraw_pending = TRUE;
-	redraw_timer_tag = g_timeout_add(redraw_batch_timeout, batched_redraw_timeout, (gpointer) event_name);
+	delay = redraw_batch_timeout;
+	if (last_batch_us != 0 && (g_get_monotonic_time() - last_batch_us) < 100000) {
+		/* Rapid successive events (e.g. netsplit/mass join): widen batch window */
+		delay = 35;
+	}
+	redraw_timer_tag = g_timeout_add(delay, batched_redraw_timeout, (gpointer) event_name);
 }
 
 void sidepanels_render_init(void)

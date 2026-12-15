@@ -20,11 +20,13 @@
 
 #include "module.h"
 #include <irssi/src/core/signals.h>
+#include <irssi/src/core/commands.h>
 #include <irssi/src/core/misc.h>
 #include <irssi/src/core/settings.h>
 #include <irssi/src/core/special-vars.h>
 #include <irssi/src/core/levels.h>
 
+#include <irssi/src/fe-common/core/printtext.h>
 #include <irssi/src/fe-ansi/term.h>
 #include <irssi/src/fe-ansi/gui-entry.h>
 #include <irssi/src/fe-ansi/gui-windows.h>
@@ -247,6 +249,52 @@ static MAIN_WINDOW_REC *mainwindow_find_unsticky(void)
         return active_mainwin;
 }
 
+static void gui_window_update_trackbar(WINDOW_REC *window)
+{
+	TEXT_BUFFER_VIEW_REC *view;
+	LINE_REC *old_line;
+	const char *ch_str;
+	GString *bar;
+	int width, i;
+
+	if (window == NULL || WINDOW_GUI(window) == NULL)
+		return;
+
+	view = WINDOW_GUI(window)->view;
+	if (view == NULL || view->buffer == NULL || view->buffer->cur_line == NULL)
+		return;
+
+	old_line = textbuffer_view_get_bookmark(view, "trackbar");
+	if (old_line != NULL) {
+		if (old_line == view->buffer->cur_line)
+			return; /* already at bottom */
+		textbuffer_view_remove_line(view, old_line);
+	}
+
+	ch_str = settings_get_str("trackbar_string");
+	if (ch_str == NULL || *ch_str == '\0')
+		ch_str = "─";
+
+	width = window->width > 4 ? window->width - 4 : 10;
+	bar = g_string_sized_new((gsize) width * strlen(ch_str) + 4);
+	for (i = 0; i < width; i++)
+		g_string_append(bar, ch_str);
+
+	printtext_window(window, MSGLEVEL_NEVER | MSGLEVEL_NO_ACT | MSGLEVEL_NOHILIGHT,
+	                 "%s", bar->str);
+	textbuffer_view_set_bookmark_bottom(view, "trackbar");
+	g_string_free(bar, TRUE);
+}
+
+/* SYNTAX: MARK */
+static void cmd_mark(const char *data, SERVER_REC *server, WI_ITEM_REC *item)
+{
+	(void) data;
+	(void) server;
+	(void) item;
+	gui_window_update_trackbar(active_win);
+}
+
 static void signal_window_changed(WINDOW_REC *window)
 {
 	MAIN_WINDOW_REC *parent;
@@ -278,8 +326,11 @@ static void signal_window_changed(WINDOW_REC *window)
 	}
 
 	old_window = active_mainwin->active;
-	if (old_window != NULL && old_window != window)
+	if (old_window != NULL && old_window != window) {
+		if (settings_get_bool("trackbar"))
+			gui_window_update_trackbar(old_window);
 		textbuffer_view_set_window(WINDOW_GUI(old_window)->view, NULL);
+	}
 
 	active_mainwin->active = window;
 
@@ -302,11 +353,14 @@ void gui_windows_init(void)
 	settings_add_bool("lookandfeel", "indent_always", FALSE);
 	settings_add_bool("lookandfeel", "break_wide", FALSE);
 	settings_add_bool("lookandfeel", "scroll", TRUE);
+	settings_add_bool("lookandfeel", "trackbar", FALSE);
+	settings_add_str("lookandfeel", "trackbar_string", "─");
 	settings_add_level("lookandfeel", "window_default_hidelevel", "HIDDEN");
 
 	window_create_override = MAIN_WINDOW_TYPE_NONE;
 
 	read_settings();
+	command_bind("mark", NULL, (SIGNAL_FUNC) cmd_mark);
 	signal_add("gui window create override", (SIGNAL_FUNC) sig_window_create_override);
 	signal_add("window created", (SIGNAL_FUNC) gui_window_created);
 	signal_add("window destroyed", (SIGNAL_FUNC) gui_window_destroyed);
@@ -319,6 +373,7 @@ void gui_windows_deinit(void)
 	while (windows != NULL)
 		window_destroy(windows->data);
 
+	command_unbind("mark", (SIGNAL_FUNC) cmd_mark);
 	signal_remove("gui window create override", (SIGNAL_FUNC) sig_window_create_override);
 	signal_remove("window created", (SIGNAL_FUNC) gui_window_created);
 	signal_remove("window destroyed", (SIGNAL_FUNC) gui_window_destroyed);

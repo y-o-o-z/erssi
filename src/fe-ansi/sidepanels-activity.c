@@ -356,11 +356,13 @@ void sig_print_text(TEXT_DEST_REC *dest, const char *msg)
 	        data_level, window->refnum, item_name, item_type,
 	        active_win ? active_win->refnum : -1, msg ? msg : "(null)");
 
-	/* Handle the activity */
-	handle_new_activity(window, data_level);
-
-	/* Schedule redraw for left panel (activity changes) */
-	redraw_left_panels_only("print_text");
+	/* Handle the activity and only redraw left panel if priority actually changed */
+	{
+		int prev_priority = get_window_current_priority(window);
+		handle_new_activity(window, data_level);
+		if (get_window_current_priority(window) != prev_priority)
+			redraw_left_panels_only("print_text");
+	}
 }
 
 void sidepanels_activity_init(void)
