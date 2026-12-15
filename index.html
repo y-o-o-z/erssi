@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>erssi Shellter Edition</title>
-<meta name="description" content="The modern irssi, tuned for IRCnet. Install it without root from a signed release: ready-made for Debian 12 and 13, Ubuntu 24.04, FreeBSD 14 and 15, built from source elsewhere. Release 2026.12.0.">
+<meta name="description" content="The modern irssi, tuned for IRCnet. Install it without root from a signed release: ready-made for Debian 12 and 13, Ubuntu 24.04, FreeBSD 14 and 15, built from source elsewhere. Release 2026.12.4.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
-<meta property="og:title" content="erssi Shellter Edition 2026.12.0">
+<meta property="og:title" content="erssi Shellter Edition 2026.12.4">
 <meta property="og:description" content="The modern irssi, tuned for IRCnet. Signed releases, no root, one install line.">
 <meta property="og:image" content="https://erssi.shellter.me/images/shellter-dark-1400.png">
 <meta property="og:image:width" content="1400">
@@ -225,23 +225,23 @@ erssi --update</pre>
           <pre id="verify-line" tabindex="0">git -c gpg.program=false -c gpg.openpgp.program=false \
     -c gpg.x509.program=false -c gpg.format=ssh \
     -c gpg.ssh.allowedSignersFile=utils/allowed_signers \
-    verify-tag shellter-v2026.12.0</pre>
+    verify-tag shellter-v2026.12.4</pre>
           <button class="copy" type="button" data-copy="verify-line"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-label>Copy</span></button>
         </div>
         <p>Run it in a clone of the repository; gpg is switched off so that only the SSH key counts. It must report a good signature with the fingerprint on the right. Compare it with one you got another way, for example by asking on #shellter.</p>
         <p>The network-facing parts are reviewed, fuzzed and tested under sanitizers. <a href="https://github.com/y-o-o-z/erssi/blob/main/docs/shellter/security.md">What is protected and what is not</a>.</p>
       </div>
-      <div class="release" aria-label="Release 2026.12.0">
-        <header><b>shellter-v2026.12.0</b><span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>signed</span></header>
+      <div class="release" aria-label="Release 2026.12.4">
+        <header><b>shellter-v2026.12.4</b><span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>signed</span></header>
         <dl>
-          <div><dt>Commit</dt><dd>7babb293b</dd></div>
+          <div><dt>Commit</dt><dd>01ae196f0</dd></div>
           <div><dt>Release key</dt><dd>ED25519 SHA256:hF7dvX7vdTfqEsC9LHeujMoHf4NhWdqeBCvN6jXEDAw</dd></div>
           <div><dt>SHA256SUMS.sig</dt><dd><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>good signature, namespace erssi-release</dd></div>
-          <div><dt>debian12-amd64</dt><dd title="01ccb9774a9663bc107e682f3908a19065bb0c995bc7b17368c88f3ee6779656">sha256 01ccb977…3ee6779656</dd></div>
-          <div><dt>debian13-amd64</dt><dd title="3f7cfb43fc9f993cc483d84f67da42dcd0d4347cc0fcc89df8046d4e885bdba3">sha256 3f7cfb43…4e885bdba3</dd></div>
-          <div><dt>ubuntu24-amd64</dt><dd title="f8e388e13eeef0163bb5791ddf0935cab782acea5630dcf4410ec023b90b38cc">sha256 f8e388e1…3b90b38cc</dd></div>
-          <div><dt>freebsd14-amd64</dt><dd title="158454618b193bae35e23812d9ce0d58b35f5028784b4e21531c0d505a43a19e">sha256 15845461…05a43a19e</dd></div>
-          <div><dt>freebsd15-amd64</dt><dd title="431b45a05786c765a2a1fdbae54c242aea41b428f3950f19415f1b22fef34834">sha256 431b45a0…2fef34834</dd></div>
+          <div><dt>debian12-amd64</dt><dd title="1f2182a8bf77315c46f0207808eb13f4df69e14dce08f37d1f08c06467a14163">sha256 1f2182a8…467a14163</dd></div>
+          <div><dt>debian13-amd64</dt><dd title="20c7282901ad1f3aa5f47b9befce16a6f04cd6f13a88268d9933a3314ebfd45b">sha256 20c72829…14ebfd45b</dd></div>
+          <div><dt>ubuntu24-amd64</dt><dd title="2e88a0207104f51334e1145f4ffa3f0e54c73c4126a749f3a5b4ddc670137efa">sha256 2e88a020…70137efa</dd></div>
+          <div><dt>freebsd14-amd64</dt><dd title="dbd4eb1986f57df86f8f1e3d5da8e7a0b56d126b07c392223fd17437ac00e3f8">sha256 dbd4eb19…ac00e3f8</dd></div>
+          <div><dt>freebsd15-amd64</dt><dd title="e2f8125b909e4bcff3dc5fe9ab805fd1a499644a3d6eb25bf4355ef852844db1">sha256 e2f8125b…52844db1</dd></div>
           <div><dt>CI</dt><dd><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>6 of 6: build, shellcheck, installer, e2e-live, sanitizers, fuzz</dd></div>
         </dl>
       </div>
@@ -251,19 +251,19 @@ erssi --update</pre>
   <section class="section" id="new" aria-labelledby="h-new">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="h-new">New in 2026.12.0</h2>
-        <p>Released on 14 December 2026. A security and hardening release from a full 2026.12 code review: fixes for OTR /me plaintext leak, fragment DoS and keygen worker bugs, an image-preview header over-read and og:image ReDoS, E2E save checks, revoke, [plain] casefolding and clock steps, plus installer backup symlink and setgid chmod edge cases. No protocol or on-the-wire changes.</p>
+        <h2 id="h-new">New in 2026.12.4</h2>
+        <p>Released on 15 December 2026. A performance, memory and IRCv3 release: lazy-loading for optional Perl and OTR modules, faster sidepanels under netsplit bursts, quicker idle linecache eviction with <code>/memstat</code>, a native C trackbar, silent <code>fe-web</code> nicklist sync, and IRCv3 <code>batch</code> + <code>labeled-response</code> support.</p>
       </div>
       <ul class="changes">
-        <li><span class="tag">fixed</span><p><b>OTR hardening.</b> <code>/me</code> no longer leaks plaintext when <code>otr_send()</code> fails, non-OTR PRIVMSGs no longer allocate permanent contexts, incomplete fragment queues have a global 2 MiB cap and 60 s timeout, keygen handles EOF/<code>fork()</code>/<code>/UNLOAD</code> with <code>umask(077)</code>, and <code>instag_load()</code> fixes its missing path slash.</p></li>
-        <li><span class="tag">fixed</span><p><b>Image preview safety.</b> <code>header_callback()</code> bounds-checks non-NUL-terminated libcurl header buffers and resets <code>content_length</code> across redirects; <code>extract_og_image()</code> scans <code>&lt;meta&gt;</code> tags linearly to avoid main-thread ReDoS.</p></li>
-        <li><span class="tag">fixed</span><p><b>E2E save checks, revoke and [plain].</b> Read-only keyring loads no longer clobber <code>load_base</code>, commands verify <code>e2e_save()</code> before sending NOTICEs, <code>/e2e revoke</code> clears pending requests and case-folded channel aliases, and <code>[plain]</code> covers RFC1459/UTF-8 and <code>+</code> channels.</p></li>
-        <li><span class="tag">fixed</span><p><b>E2E key hygiene and clock steps.</b> Outgoing pending KEYREQs expire on receipt and during pruning, <code>/e2e reverify</code> schedules outgoing key rotation, rate limiters tolerate backward clock steps, and <code>keyring_lock()</code> handles FreeBSD <code>EMLINK</code>.</p></li>
-        <li><span class="tag">fixed</span><p><b>Installer, core and fe-web.</b> Normalized internal symlinks in <code>--backup</code>, symbolic <code>chmod</code> clearing setgid/setuid bits on <code>--restore</code> and packaging, atomic installer updates, <code>O_NONBLOCK</code> + <code>st_nlink</code> in <code>update-check</code>, wiped <code>/CREDENTIAL PASSWD</code> history scrubbing, and <code>fe-web</code> filter/port checks.</p></li>
-        <li><span class="tag">removed</span><p><b>Dead and duplicated code.</b> Removed duplicate keyring/count helpers in <code>src/e2e/e2e-commands.c</code>.</p></li>
+        <li><span class="tag">added</span><p><b>Lazy module loading.</b> <code>lazy_load_modules = ON</code> skips loading <code>perl</code> when <code>scripts/autorun</code> has no scripts and <code>perl_use_lib</code> is unset, and skips <code>otr</code> when no OTR state exists — loading either transparently on <code>/script</code>, <code>/run</code> or <code>/otr</code> (~15–25 MB RSS saved on lean setups).</p></li>
+        <li><span class="tag">added</span><p><b><code>/memstat</code> command.</b> Prints live process RSS, scrollback and line-cache counts, windows, channels/nicks and loaded modules.</p></li>
+        <li><span class="tag">added</span><p><b>Native C trackbar.</b> <code>/set trackbar on</code>, <code>/set trackbar_string</code> and <code>/mark</code> draw unread horizontal markers without needing Perl.</p></li>
+        <li><span class="tag">added</span><p><b>IRCv3 <code>batch</code> &amp; <code>labeled-response</code>.</b> Negotiates both capabilities when advertised and handles <code>BATCH</code> start/end cleanly.</p></li>
+        <li><span class="tag">improved</span><p><b>Sidepanels &amp; scrollback RAM.</b> In-place nicklist sorting, adaptive redraw batching (5 ms normal, 35 ms during netsplit/flood bursts), skipped left-panel redraws when activity priority is unchanged, 3-minute idle line-cache eviction and <code>malloc_trim(0)</code> on glibc Linux.</p></li>
+        <li><span class="tag">fixed</span><p><b><code>fe-web</code> nicklist queries.</b> <code>names</code> requests now read directly from erssi's live internal nicklist instead of sending raw <code>NAMES</code> to IRC.</p></li>
       </ul>
       <div class="after-list">
-        <a class="btn" href="https://github.com/y-o-o-z/erssi/releases/tag/shellter-v2026.12.0">Release notes</a>
+        <a class="btn" href="https://github.com/y-o-o-z/erssi/releases/tag/shellter-v2026.12.4">Release notes</a>
         <a class="btn" href="https://github.com/y-o-o-z/erssi/blob/main/NEWS">Every change since 2026.10.0</a>
       </div>
     </div>
@@ -328,7 +328,7 @@ erssi --update</pre>
       </div>
     </div>
     <div class="legal">
-      <span>erssi Shellter Edition 2026.12.0 · GPL-2.0-or-later</span>
+      <span>erssi Shellter Edition 2026.12.4 · GPL-2.0-or-later</span>
       <span><a href="./" aria-current="page">English</a> · <a href="pl/" hreflang="pl" lang="pl">Polski</a></span>
     </div>
   </div>
