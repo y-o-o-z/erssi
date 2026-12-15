@@ -134,16 +134,20 @@ static gboolean dir_has_pl_scripts(const char *path)
 
 static gboolean has_perl_config(void)
 {
-	CONFIG_NODE *node;
+	CONFIG_NODE *settings, *node;
 	const char *val;
 
-	node = iconfig_node_traverse("settings/perl/core", FALSE);
+	settings = iconfig_node_traverse("settings", FALSE);
+	if (settings == NULL)
+		return FALSE;
+
+	node = iconfig_node_section(settings, "perl/core", -1);
 	if (node != NULL) {
 		val = config_node_get_str(node, "perl_use_lib", NULL);
 		if (val != NULL && *val != '\0')
 			return TRUE;
 	}
-	node = iconfig_node_traverse("settings/perl", FALSE);
+	node = iconfig_node_section(settings, "perl", -1);
 	if (node != NULL) {
 		val = config_node_get_str(node, "perl_use_lib", NULL);
 		if (val != NULL && *val != '\0')
