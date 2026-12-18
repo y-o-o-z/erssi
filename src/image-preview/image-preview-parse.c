@@ -84,6 +84,8 @@ static char *extract_og_image(const char *html)
 				if (val != NULL && *val != '\0')
 					return val;
 				g_free(val);
+			} else if (mi != NULL) {
+				g_match_info_free(mi);
 			}
 		}
 
