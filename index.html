@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>erssi Shellter Edition</title>
-<meta name="description" content="The modern irssi, tuned for IRCnet. Install it without root from a signed release: ready-made for Debian 12 and 13, Ubuntu 24.04, FreeBSD 14 and 15, built from source elsewhere. Release 2026.12.4.">
+<meta name="description" content="The modern irssi, tuned for IRCnet. Install it without root from a signed release: ready-made for Debian 12 and 13, Ubuntu 24.04, FreeBSD 14 and 15, built from source elsewhere. Release 2026.12.5.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
-<meta property="og:title" content="erssi Shellter Edition 2026.12.4">
+<meta property="og:title" content="erssi Shellter Edition 2026.12.5">
 <meta property="og:description" content="The modern irssi, tuned for IRCnet. Signed releases, no root, one install line.">
 <meta property="og:image" content="https://erssi.shellter.me/images/shellter-dark-1400.png">
 <meta property="og:image:width" content="1400">
@@ -225,23 +225,23 @@ erssi --update</pre>
           <pre id="verify-line" tabindex="0">git -c gpg.program=false -c gpg.openpgp.program=false \
     -c gpg.x509.program=false -c gpg.format=ssh \
     -c gpg.ssh.allowedSignersFile=utils/allowed_signers \
-    verify-tag shellter-v2026.12.4</pre>
+    verify-tag shellter-v2026.12.5</pre>
           <button class="copy" type="button" data-copy="verify-line"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-label>Copy</span></button>
         </div>
         <p>Run it in a clone of the repository; gpg is switched off so that only the SSH key counts. It must report a good signature with the fingerprint on the right. Compare it with one you got another way, for example by asking on #shellter.</p>
         <p>The network-facing parts are reviewed, fuzzed and tested under sanitizers. <a href="https://github.com/y-o-o-z/erssi/blob/main/docs/shellter/security.md">What is protected and what is not</a>.</p>
       </div>
-      <div class="release" aria-label="Release 2026.12.4">
-        <header><b>shellter-v2026.12.4</b><span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>signed</span></header>
+      <div class="release" aria-label="Release 2026.12.5">
+        <header><b>shellter-v2026.12.5</b><span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>signed</span></header>
         <dl>
-          <div><dt>Commit</dt><dd>01ae196f0</dd></div>
+          <div><dt>Commit</dt><dd>c79397f3d</dd></div>
           <div><dt>Release key</dt><dd>ED25519 SHA256:hF7dvX7vdTfqEsC9LHeujMoHf4NhWdqeBCvN6jXEDAw</dd></div>
           <div><dt>SHA256SUMS.sig</dt><dd><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>good signature, namespace erssi-release</dd></div>
-          <div><dt>debian12-amd64</dt><dd title="1f2182a8bf77315c46f0207808eb13f4df69e14dce08f37d1f08c06467a14163">sha256 1f2182a8…467a14163</dd></div>
-          <div><dt>debian13-amd64</dt><dd title="20c7282901ad1f3aa5f47b9befce16a6f04cd6f13a88268d9933a3314ebfd45b">sha256 20c72829…14ebfd45b</dd></div>
-          <div><dt>ubuntu24-amd64</dt><dd title="2e88a0207104f51334e1145f4ffa3f0e54c73c4126a749f3a5b4ddc670137efa">sha256 2e88a020…70137efa</dd></div>
-          <div><dt>freebsd14-amd64</dt><dd title="dbd4eb1986f57df86f8f1e3d5da8e7a0b56d126b07c392223fd17437ac00e3f8">sha256 dbd4eb19…ac00e3f8</dd></div>
-          <div><dt>freebsd15-amd64</dt><dd title="e2f8125b909e4bcff3dc5fe9ab805fd1a499644a3d6eb25bf4355ef852844db1">sha256 e2f8125b…52844db1</dd></div>
+          <div><dt>debian12-amd64</dt><dd title="9e8b117bebd8ef52c85e4f4a784407fee4aee1c0c5a384aaf1b4def341fc333e">sha256 9e8b117b…341fc333e</dd></div>
+          <div><dt>debian13-amd64</dt><dd title="faba35ee92269ed29ea5e47f749f2769c642595b68782cf97059002c74c09ef5">sha256 faba35ee…c74c09ef5</dd></div>
+          <div><dt>ubuntu24-amd64</dt><dd title="f928bfbfc0360b2e864f956d43470b568bcba3fe0ad21d179f830d3bea0247d2">sha256 f928bfbf…bea0247d2</dd></div>
+          <div><dt>freebsd14-amd64</dt><dd title="44e429bf648c8da8d2e00ca74ee89d4e4b39c75660ca320da5f883f5318dc72c">sha256 44e429bf…5318dc72c</dd></div>
+          <div><dt>freebsd15-amd64</dt><dd title="9204c9ab6bc343081b64b783cb4f39c5b9a5b1049a64a1ce11a8050dcee11206">sha256 9204c9ab…dcee11206</dd></div>
           <div><dt>CI</dt><dd><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>6 of 6: build, shellcheck, installer, e2e-live, sanitizers, fuzz</dd></div>
         </dl>
       </div>
@@ -251,19 +251,19 @@ erssi --update</pre>
   <section class="section" id="new" aria-labelledby="h-new">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="h-new">New in 2026.12.4</h2>
-        <p>Released on 15 December 2026. A performance, memory and IRCv3 release: lazy-loading for optional Perl and OTR modules, faster sidepanels under netsplit bursts, quicker idle linecache eviction with <code>/memstat</code>, a native C trackbar, silent <code>fe-web</code> nicklist sync, and IRCv3 <code>batch</code> + <code>labeled-response</code> support.</p>
+        <h2 id="h-new">New in 2026.12.5</h2>
+        <p>Released on 18 December 2026. A zero-Perl UX, memory control, installer diagnostics and hardening release: native C <code>chanusers</code> statusbar item, global and Notices scrollback caps, per-server IRCv3 <code>BATCH</code> tracking, <code>shellter-install.sh --doctor</code>, download timeouts with <code>wget</code> fallback, and a LeakSanitizer fix in <code>image-preview</code>.</p>
       </div>
       <ul class="changes">
-        <li><span class="tag">added</span><p><b>Lazy module loading.</b> <code>lazy_load_modules = ON</code> skips loading <code>perl</code> when <code>scripts/autorun</code> has no scripts and <code>perl_use_lib</code> is unset, and skips <code>otr</code> when no OTR state exists — loading either transparently on <code>/script</code>, <code>/run</code> or <code>/otr</code> (~15–25 MB RSS saved on lean setups).</p></li>
-        <li><span class="tag">added</span><p><b><code>/memstat</code> command.</b> Prints live process RSS, scrollback and line-cache counts, windows, channels/nicks and loaded modules.</p></li>
-        <li><span class="tag">added</span><p><b>Native C trackbar.</b> <code>/set trackbar on</code>, <code>/set trackbar_string</code> and <code>/mark</code> draw unread horizontal markers without needing Perl.</p></li>
-        <li><span class="tag">added</span><p><b>IRCv3 <code>batch</code> &amp; <code>labeled-response</code>.</b> Negotiates both capabilities when advertised and handles <code>BATCH</code> start/end cleanly.</p></li>
-        <li><span class="tag">improved</span><p><b>Sidepanels &amp; scrollback RAM.</b> In-place nicklist sorting, adaptive redraw batching (5 ms normal, 35 ms during netsplit/flood bursts), skipped left-panel redraws when activity priority is unchanged, 3-minute idle line-cache eviction and <code>malloc_trim(0)</code> on glibc Linux.</p></li>
-        <li><span class="tag">fixed</span><p><b><code>fe-web</code> nicklist queries.</b> <code>names</code> requests now read directly from erssi's live internal nicklist instead of sending raw <code>NAMES</code> to IRC.</p></li>
+        <li><span class="tag">added</span><p><b>Native C <code>chanusers</code> statusbar item.</b> Shows <code>nicks total (@ops +voiced regular)</code> for the active channel without needing Perl scripts.</p></li>
+        <li><span class="tag">added</span><p><b>Scrollback memory controls.</b> <code>scrollback_notices_lines</code> (default <code>500</code>) trims noisy status/Notices windows, and optional <code>scrollback_max_mb</code> caps total scrollback across all windows.</p></li>
+        <li><span class="tag">added</span><p><b><code>shellter-install.sh --doctor</code>.</b> Read-only check of the installed binary, <code>MANIFEST</code>, shared libraries (<code>ldd</code>), <code>PATH</code>, leftover staging/lock directories and <code>~/.erssi</code> permissions.</p></li>
+        <li><span class="tag">added</span><p><b>Per-server IRCv3 <code>BATCH</code> tracking.</b> Tracks active server batches with a 64-batch anti-DoS cap and automatic cleanup on disconnect.</p></li>
+        <li><span class="tag">improved</span><p><b>Installer &amp; release tooling.</b> Connect/total timeouts for <code>curl</code> and <code>fetch</code>, <code>wget</code> fallback, <code>release.sh finalize</code> checksum helper and clean FD/<code>stdin</code> isolation for chroot builds.</p></li>
+        <li><span class="tag">fixed</span><p><b><code>image-preview</code> memory leak.</b> Frees <code>GMatchInfo</code> when the <code>content</code> regex does not match (fixing LeakSanitizer in <code>image-preview-parse</code>).</p></li>
       </ul>
       <div class="after-list">
-        <a class="btn" href="https://github.com/y-o-o-z/erssi/releases/tag/shellter-v2026.12.4">Release notes</a>
+        <a class="btn" href="https://github.com/y-o-o-z/erssi/releases/tag/shellter-v2026.12.5">Release notes</a>
         <a class="btn" href="https://github.com/y-o-o-z/erssi/blob/main/NEWS">Every change since 2026.10.0</a>
       </div>
     </div>
@@ -328,7 +328,7 @@ erssi --update</pre>
       </div>
     </div>
     <div class="legal">
-      <span>erssi Shellter Edition 2026.12.4 · GPL-2.0-or-later</span>
+      <span>erssi Shellter Edition 2026.12.5 · GPL-2.0-or-later</span>
       <span><a href="./" aria-current="page">English</a> · <a href="pl/" hreflang="pl" lang="pl">Polski</a></span>
     </div>
   </div>
