@@ -5,7 +5,7 @@
 #   sh shellter-install.sh [--prefix DIR] [--src DIR] [--ref REF] [--repo URL]
 #                          [--no-test|--test] [--clean|--no-clean]
 #                          [--binary|--source] [--binary-base URL] [--keep N]
-#                          [--dry-run] [--rollback] [--uninstall]
+#                          [--dry-run] [--doctor] [--rollback] [--uninstall]
 #   sh shellter-install.sh --backup [FILE] [--home DIR] [--with-logs]
 #                          [--encrypt [--passphrase-file FILE]]
 #   sh shellter-install.sh --restore FILE [--home DIR] [--dry-run]
@@ -172,6 +172,10 @@ erssi Shellter Edition - install and update
   --rollback     switch a binary install back to the previous release
   --uninstall    remove what this installer put into the prefix, and
                  ~/.local/bin/erssi; anything else there and ~/.erssi stay
+
+  --doctor       check an installed erssi (version, MANIFEST, shared libraries,
+                 PATH, leftover staging/lock dirs and ~/.erssi permissions);
+                 changes nothing, exits 1 if any problem is found
 
   --backup [FILE]
                  put the erssi home (config, themes, scripts, E2E keyring,
@@ -903,9 +907,15 @@ download() {
             p='=https'
             case "$BINARY_BASE" in http://*) p='=http,https' ;; esac
             if have curl; then
-                run_logged curl -fsSL --proto "$p" --proto-redir "$p" --retry 2 -o "$3" "$BINARY_BASE/$2/$1"
+                run_logged curl -fsSL --proto "$p" --proto-redir "$p" --connect-timeout 15 --max-time 300 --retry 2 --retry-delay 2 -o "$3" "$BINARY_BASE/$2/$1"
+            elif have fetch; then
+                run_logged fetch -T 30 -q -o "$3" "$BINARY_BASE/$2/$1"
             else
-                run_logged fetch -q -o "$3" "$BINARY_BASE/$2/$1"
+                if [ "$p" = '=https' ]; then
+                    run_logged wget --https-only --timeout=30 --tries=3 -qO "$3" "$BINARY_BASE/$2/$1"
+                else
+                    run_logged wget --timeout=30 --tries=3 -qO "$3" "$BINARY_BASE/$2/$1"
+                fi
             fi ;;
         file://*) run_logged cp "${BINARY_BASE#file://}/$2/$1" "$3" ;;
         *) run_logged cp "$BINARY_BASE/$2/$1" "$3" ;;
@@ -1309,7 +1319,7 @@ binary_install() {
     elif ! can_unxz; then why="no xz to unpack a binary package" BIN_TOOL=xz
     else
         case "$BINARY_BASE" in
-            http*) have curl || have fetch || why="neither curl nor fetch to download a binary package" BIN_TOOL=curl ;;
+            http*) have curl || have fetch || have wget || why="neither curl, fetch nor wget to download a binary package" BIN_TOOL=curl ;;
         esac
     fi
     # what would let this installer take the package of the release (if
@@ -2933,6 +2943,7 @@ while [ $# -gt 0 ]; do
         --dry-run) DRY_RUN=1; shift ;;
         --rollback) ACTION=rollback; shift ;;
         --uninstall) ACTION=uninstall; shift ;;
+        --doctor) ACTION=doctor; shift ;;
         --backup)
             ACTION=backup; shift
             case "${1:-}" in ''|-*) ;; *) BK_FILE=$1; shift ;; esac ;;
@@ -3071,7 +3082,82 @@ for v in "$SRC" "$REPO" "$PREFIX" "$BINARY_BASE"; do
 done
 # before anything in the prefix is run, read or changed
 safe_prefix
+do_doctor() {
+    issues=0
+    header "doctor"
+    field "prefix" "$(tilde "$PREFIX")"
+    if [ ! -x "$PREFIX/bin/erssi" ]; then
+        warn "no executable erssi at $PREFIX/bin/erssi"
+        printf '\n  Doctor found 1 problem.\n\n' >&2
+        exit 1
+    fi
+    dv=$("$PREFIX/bin/erssi" --version 2>/dev/null) || dv=""
+    if [ -n "$dv" ]; then
+        field "binary" "$dv"
+    else
+        warn "$PREFIX/bin/erssi --version failed"
+        issues=$((issues + 1))
+    fi
+    d_tree=$PREFIX
+    if [ -L "$PREFIX/current" ]; then
+        d_rel=$(readlink "$PREFIX/current" 2>/dev/null) || d_rel=""
+        d_tree="$PREFIX/$d_rel"
+        field "release" "$d_rel"
+        if [ -r "$d_tree/MANIFEST" ]; then
+            d_plat=$(platform_id) || d_plat=""
+            d_mplat=$(mf "$d_tree/MANIFEST" platform 2>/dev/null) || d_mplat=""
+            if [ -n "$d_plat" ] && [ -n "$d_mplat" ] && [ "$d_plat" != "$d_mplat" ]; then
+                warn "MANIFEST platform is $d_mplat, this host is $d_plat"
+                issues=$((issues + 1))
+            fi
+            d_pv=$(perl_version)
+            d_mpv=$(mf "$d_tree/MANIFEST" perl 2>/dev/null) || d_mpv=""
+            if [ -n "$d_pv" ] && [ -n "$d_mpv" ] && [ "$d_pv" != "$d_mpv" ]; then
+                warn "MANIFEST perl is $d_mpv, this host has $d_pv (run erssi --update)"
+                issues=$((issues + 1))
+            fi
+        else
+            warn "missing MANIFEST in $d_tree"
+            issues=$((issues + 1))
+        fi
+    fi
+    d_miss=$(missing_libs "$d_tree")
+    if [ -n "$d_miss" ]; then
+        warn "missing shared libraries: $d_miss"
+        issues=$((issues + 1))
+    else
+        field "libs" "all shared libraries present"
+    fi
+    for d_st in "$PREFIX"/releases/.stage.*; do
+        [ -e "$d_st" ] || continue
+        warn "leftover staging directory: $d_st"
+        issues=$((issues + 1))
+    done
+    if [ -d "$PREFIX/.install.lock" ]; then
+        warn "install lock present: $PREFIX/.install.lock"
+        issues=$((issues + 1))
+    fi
+    d_path_bin=$(command -v erssi 2>/dev/null) || d_path_bin=""
+    if [ -z "$d_path_bin" ]; then
+        warn "erssi is not in PATH"
+        issues=$((issues + 1))
+    else
+        field "path" "$d_path_bin"
+    fi
+    if [ -d "$HOME/.erssi" ] && others_can_write "$HOME/.erssi"; then
+        warn "$(tilde "$HOME/.erssi") is writable by group or others (chmod 700 ~/.erssi)"
+        issues=$((issues + 1))
+    fi
+    if [ "$issues" = 0 ]; then
+        printf '\n  %s✓%s Everything looks healthy.\n\n' "$G" "$N"
+        exit 0
+    fi
+    printf '\n  Doctor found %s problem(s).\n\n' "$issues" >&2
+    exit 1
+}
+
 case "$ACTION" in
+    doctor) do_doctor ;;
     rollback) do_rollback ;;
     uninstall) do_uninstall ;;
 esac
@@ -3577,10 +3663,12 @@ link_man source
 drop_old_man source
 # erssi --update runs this installer (the copy of the installed release)
 _inst_tmp="$PREFIX/share/irssi/shellter-install.sh.tmp.$$"
-if cp "$SRC/shellter-install.sh" "$_inst_tmp" 2>/dev/null; then
-    mv -f "$_inst_tmp" "$PREFIX/share/irssi/shellter-install.sh" 2>/dev/null || rm -f "$_inst_tmp"
+if cp "$SRC/shellter-install.sh" "$_inst_tmp" 2>/dev/null && chmod 755 "$_inst_tmp" 2>/dev/null &&
+    mv -f "$_inst_tmp" "$PREFIX/share/irssi/shellter-install.sh" 2>/dev/null; then
+    :
 else
     rm -f "$_inst_tmp"
+    warn "could not update $PREFIX/share/irssi/shellter-install.sh - erssi --update may use an older copy"
 fi
 VERSION=$("$PREFIX/bin/erssi" --version | awk '{print $2}')
 PLATFORM=""

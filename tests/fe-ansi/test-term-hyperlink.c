@@ -984,7 +984,7 @@ static void test_detect_capabilities(void)
 	memset(&t, 0, sizeof(t));
 	ansi_detect_capabilities(&t);
 	/* the test may run on a console: then the tty says no */
-	if (!isatty(0) || !g_str_has_prefix(ttyname(0), "/dev/tty"))
+	if (!isatty(0) || ttyname(0) == NULL || !g_str_has_prefix(ttyname(0), "/dev/tty"))
 		g_assert_true(t.caps.has_hyperlinks);
 	setenv("TERM", "linux", 1);
 	memset(&t, 0, sizeof(t));

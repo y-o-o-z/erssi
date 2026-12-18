@@ -558,7 +558,13 @@ in_chroot() {
         act env TMPDIR="$MM_TMPDIR" mmdebstrap "$@"
         return 0
     fi
-    env TMPDIR="$MM_TMPDIR" mmdebstrap "$@" > "$log" 2>&1
+    # Close inherited FDs > 2 so mmdebstrap's apt InfoFD stays single-digit
+    # for dash, and detach stdin from any host pty unmapped in the chroot.
+    if command -v python3 >/dev/null 2>&1; then
+        env TMPDIR="$MM_TMPDIR" python3 -c 'import os,sys; os.closerange(3,1024); os.execvp("mmdebstrap",["mmdebstrap"]+sys.argv[1:])' "$@" < /dev/null > "$log" 2>&1
+    else
+        env TMPDIR="$MM_TMPDIR" mmdebstrap "$@" < /dev/null > "$log" 2>&1
+    fi
 }
 # a new directory on host $1: RDIR
 remote_dir() {
