@@ -52,6 +52,7 @@ int mirc_colors24[] = { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 
 	 /* 88-98 */ 0x000000, 0x131313, 0x282828, 0x363636, 0x4d4d4d, 0x656565, 0x818181, 0x9f9f9f, 0xbcbcbc, 0xe2e2e2, 0xffffff, -1 };
 
 static int scrollback_lines, scrollback_time, scrollback_burst_remove;
+static int scrollback_notices_lines, scrollback_max_mb;
 /*
  * If positive, remove lines older than scrollback_max_age seconds.
  * Deletion is triggered by the "gui print text finished" signal (i.e. a message
@@ -231,20 +232,55 @@ static void remove_old_lines(TEXT_BUFFER_VIEW_REC *view)
 	time_t cur_time = time(NULL);
 	time_t old_time;
 
+	int limit = scrollback_lines;
+	if (scrollback_notices_lines > 0 && view->buffer->window != NULL &&
+	    view->buffer->window->active == NULL &&
+	    (limit == 0 || scrollback_notices_lines < limit)) {
+		limit = scrollback_notices_lines;
+	}
+
 	old_time = cur_time - scrollback_time + 1;
 	if (view->buffer->lines_count >=
-	    scrollback_lines+scrollback_burst_remove) {
+	    limit + scrollback_burst_remove) {
                 /* remove lines by line count */
-		while (view->buffer->lines_count > scrollback_lines) {
+		while (view->buffer->lines_count > limit) {
 			line = view->buffer->first_line;
 			if (line->info.time >= old_time ||
-			    scrollback_lines == 0) {
+			    limit == 0) {
 				/* too new line, don't remove yet - also
-				   if scrollback_lines is 0, we want to check
+				   if limit is 0, we want to check
 				   only scrollback_time setting. */
 				break;
 			}
 			textbuffer_view_remove_line(view, line);
+		}
+	}
+
+	if (scrollback_max_mb > 0) {
+		unsigned long budget = (unsigned long) scrollback_max_mb * 4096UL;
+		unsigned long total = 0;
+		GSList *tmp;
+		WINDOW_REC *largest = NULL;
+		int largest_lines = 0;
+
+		for (tmp = windows; tmp != NULL; tmp = tmp->next) {
+			WINDOW_REC *w = tmp->data;
+			if (w == NULL || WINDOW_GUI(w) == NULL ||
+			    WINDOW_GUI(w)->view == NULL || WINDOW_GUI(w)->view->buffer == NULL)
+				continue;
+			total += (unsigned long) WINDOW_GUI(w)->view->buffer->lines_count;
+			if (w != active_win &&
+			    WINDOW_GUI(w)->view->buffer->lines_count > largest_lines) {
+				largest = w;
+				largest_lines = WINDOW_GUI(w)->view->buffer->lines_count;
+			}
+		}
+		if (total > budget && largest != NULL) {
+			TEXT_BUFFER_VIEW_REC *lv = WINDOW_GUI(largest)->view;
+			int drop = MIN(scrollback_burst_remove > 0 ? scrollback_burst_remove : 10,
+			               lv->buffer->lines_count);
+			while (drop-- > 0 && lv->buffer->first_line != NULL)
+				textbuffer_view_remove_line(lv, lv->buffer->first_line);
 		}
 	}
 
@@ -418,6 +454,8 @@ static void sig_gui_printtext_finished(WINDOW_REC *window, TEXT_DEST_REC *dest)
 static void read_settings(void)
 {
 	scrollback_lines = settings_get_int("scrollback_lines");
+	scrollback_notices_lines = settings_get_int("scrollback_notices_lines");
+	scrollback_max_mb = settings_get_int("scrollback_max_mb");
 	scrollback_time = settings_get_time("scrollback_time")/1000;
 	scrollback_max_age = settings_get_time("scrollback_max_age")/1000;
         scrollback_burst_remove = settings_get_int("scrollback_burst_remove");
@@ -431,6 +469,8 @@ void gui_printtext_init(void)
 					    (GCompareFunc) g_str_equal);
 
 	settings_add_int("history", "scrollback_lines", 5000);
+	settings_add_int("history", "scrollback_notices_lines", 500);
+	settings_add_int("history", "scrollback_max_mb", 0);
 	settings_add_time("history", "scrollback_time", "1day");
 	settings_add_time("history", "scrollback_max_age", "0");
 	settings_add_int("history", "scrollback_burst_remove", 10);

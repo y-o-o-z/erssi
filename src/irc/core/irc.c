@@ -587,6 +587,17 @@ static void irc_init_server(IRC_SERVER_REC *server)
 	                              (GInputFunction) irc_parse_incoming, server);
 }
 
+/* Per-server active IRCv3 BATCH references (server -> GHashTable(ref -> type)),
+ * capped per server to prevent unbounded growth from unclosed BATCHes. */
+#define MAX_ACTIVE_BATCHES_PER_SERVER 64
+static GHashTable *server_batches = NULL;
+
+static void sig_batch_server_disconnected(SERVER_REC *server)
+{
+	if (server_batches != NULL && server != NULL)
+		g_hash_table_remove(server_batches, server);
+}
+
 static void event_batch(IRC_SERVER_REC *server, const char *data)
 {
 	char *params, *ref, *type;
@@ -597,9 +608,24 @@ static void event_batch(IRC_SERVER_REC *server, const char *data)
 
 	params = event_get_params(data, 2 | PARAM_FLAG_GETREST, &ref, &type);
 	free_arg = params;
-	if (ref != NULL && ref[0] == '+') {
-		signal_emit("irc batch start", 3, server, ref + 1, type != NULL ? type : "");
-	} else if (ref != NULL && ref[0] == '-') {
+	if (ref != NULL && ref[0] == '+' && ref[1] != '\0') {
+		const char *btype = type != NULL ? type : "";
+		if (server_batches != NULL) {
+			GHashTable *tbl = g_hash_table_lookup(server_batches, server);
+			if (tbl == NULL) {
+				tbl = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
+				g_hash_table_insert(server_batches, server, tbl);
+			}
+			if (g_hash_table_size(tbl) < MAX_ACTIVE_BATCHES_PER_SERVER)
+				g_hash_table_replace(tbl, g_strdup(ref + 1), g_strdup(btype));
+		}
+		signal_emit("irc batch start", 3, server, ref + 1, btype);
+	} else if (ref != NULL && ref[0] == '-' && ref[1] != '\0') {
+		if (server_batches != NULL) {
+			GHashTable *tbl = g_hash_table_lookup(server_batches, server);
+			if (tbl != NULL)
+				g_hash_table_remove(tbl, ref + 1);
+		}
 		signal_emit("irc batch end", 2, server, ref + 1);
 	}
 	cmd_params_free(free_arg);
@@ -607,10 +633,13 @@ static void event_batch(IRC_SERVER_REC *server, const char *data)
 
 void irc_irc_init(void)
 {
+	server_batches = g_hash_table_new_full(g_direct_hash, g_direct_equal,
+	                                       NULL, (GDestroyNotify) g_hash_table_destroy);
 	signal_add("server event", (SIGNAL_FUNC) irc_server_event);
 	signal_add("server event tags", (SIGNAL_FUNC) irc_server_event_tags);
 	signal_add("server connected", (SIGNAL_FUNC) irc_init_server);
 	signal_add("server connection switched", (SIGNAL_FUNC) irc_init_server);
+	signal_add("server disconnected", (SIGNAL_FUNC) sig_batch_server_disconnected);
 	signal_add("server incoming", (SIGNAL_FUNC) irc_parse_incoming_line);
 	signal_add("event batch", (SIGNAL_FUNC) event_batch);
 
@@ -628,5 +657,10 @@ void irc_irc_deinit(void)
 	signal_remove("server event tags", (SIGNAL_FUNC) irc_server_event_tags);
 	signal_remove("server connected", (SIGNAL_FUNC) irc_init_server);
 	signal_remove("server connection switched", (SIGNAL_FUNC) irc_init_server);
+	signal_remove("server disconnected", (SIGNAL_FUNC) sig_batch_server_disconnected);
 	signal_remove("server incoming", (SIGNAL_FUNC) irc_parse_incoming_line);
+	if (server_batches != NULL) {
+		g_hash_table_destroy(server_batches);
+		server_batches = NULL;
+	}
 }

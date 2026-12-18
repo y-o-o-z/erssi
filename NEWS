@@ -1,3 +1,38 @@
+shellter-v2026.12.5 2026-12-18	y-o-o-z <https://github.com/y-o-o-z/erssi>
+	erssi Shellter Edition 2026.12.5
+
+	A zero-Perl UX, memory control, installer diagnostics and
+	hardening release. It adds a native C chanusers statusbar item,
+	global and Notices scrollback memory caps, per-server IRCv3
+	BATCH state tracking, installer --doctor diagnostics, download
+	timeouts with wget fallback, release.sh finalize and chroot FD
+	hygiene, and fixes a GMatchInfo memory leak in image-preview.
+
+	+ Added
+	  - Native C statusbar item chanusers (nicks total (@ops +voiced
+	    regular)) without needing Perl scripts
+	  - Scrollback memory controls: scrollback_notices_lines (default
+	    500) and scrollback_max_mb (default 0, optional global cap)
+	  - Per-server IRCv3 BATCH tracking with a 64-batch anti-DoS cap
+	    and cleanup on server disconnect
+	  - shellter-install.sh --doctor: read-only check of binary,
+	    MANIFEST, shared libraries (ldd), PATH, leftover staging/lock
+	    dirs and ~/.erssi permissions
+	  - release.sh finalize TAG DIR: prints the verified RELEASES
+	    line and website SHA-256 table from SHA256SUMS
+
+	+ Improved
+	  - shellter-install.sh download(): connect/total timeouts for
+	    curl and fetch plus wget fallback; explicit chmod 755 and
+	    warning on source-build installer copy failure
+	  - release.sh in_chroot(): close inherited FDs > 2 and detach
+	    stdin from host pty before mmdebstrap
+
+	+ Fixed
+	  - image-preview: free GMatchInfo when content regex does not
+	    match (fixes LeakSanitizer failure in image-preview-parse)
+	  - tests: guard ttyname(0) != NULL in test-term-hyperlink
+
 shellter-v2026.12.4 2026-12-15	y-o-o-z <https://github.com/y-o-o-z/erssi>
 	erssi Shellter Edition 2026.12.4
 

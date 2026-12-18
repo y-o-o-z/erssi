@@ -22,6 +22,8 @@
 #include <irssi/src/core/signals.h>
 #include <irssi/src/core/settings.h>
 #include <irssi/src/core/servers.h>
+#include <irssi/src/core/channels.h>
+#include <irssi/src/core/nicklist.h>
 
 #include <irssi/src/fe-common/core/themes.h>
 #include <irssi/src/fe-common/core/update-check.h>
@@ -285,6 +287,45 @@ static void sig_statusbar_activity_updated(void)
 	statusbar_items_redraw("act");
 }
 
+static void item_chanusers(SBAR_ITEM_REC *item, int get_size_only)
+{
+	CHANNEL_REC *ch;
+	GHashTableIter iter;
+	gpointer val;
+	unsigned int total = 0, ops = 0, voiced = 0, normal = 0;
+	char buf[96];
+
+	ch = (active_win != NULL && active_win->active != NULL && IS_CHANNEL(active_win->active))
+	         ? CHANNEL(active_win->active)
+	         : NULL;
+
+	if (ch == NULL || ch->nicks == NULL) {
+		if (get_size_only)
+			item->min_size = item->max_size = 0;
+		return;
+	}
+
+	g_hash_table_iter_init(&iter, ch->nicks);
+	while (g_hash_table_iter_next(&iter, NULL, &val)) {
+		NICK_REC *nick = val;
+		total++;
+		if (nick->op)
+			ops++;
+		else if (nick->voice)
+			voiced++;
+		else
+			normal++;
+	}
+
+	g_snprintf(buf, sizeof(buf), "nicks %u (@%u +%u %u)", total, ops, voiced, normal);
+	statusbar_item_default_handler(item, get_size_only, NULL, buf, FALSE);
+}
+
+static void sig_chanusers_updated(void)
+{
+	statusbar_items_redraw("chanusers");
+}
+
 static void item_more(SBAR_ITEM_REC *item, int get_size_only)
 {
         MAIN_WINDOW_REC *mainwin;
@@ -519,7 +560,14 @@ void statusbar_items_init(void)
 	statusbar_item_register("more", NULL, item_more);
 	statusbar_item_register("input", NULL, item_input);
 	statusbar_item_register("update", "{sb update $0}", item_update);
+	statusbar_item_register("chanusers", "{sb $0}", item_chanusers);
 	signal_add("update check changed", (SIGNAL_FUNC) sig_update_check_changed);
+	signal_add("window changed", (SIGNAL_FUNC) sig_chanusers_updated);
+	signal_add("window item changed", (SIGNAL_FUNC) sig_chanusers_updated);
+	signal_add("nicklist new", (SIGNAL_FUNC) sig_chanusers_updated);
+	signal_add("nicklist remove", (SIGNAL_FUNC) sig_chanusers_updated);
+	signal_add("nick mode changed", (SIGNAL_FUNC) sig_chanusers_updated);
+	signal_add("channel synced", (SIGNAL_FUNC) sig_chanusers_updated);
 
         /* activity */
 	activity_list = NULL;
@@ -577,6 +625,12 @@ void statusbar_items_deinit(void)
         g_hash_table_foreach(input_entries, (GHFunc) g_free, NULL);
 	g_hash_table_destroy(input_entries);
 
+	signal_remove("window changed", (SIGNAL_FUNC) sig_chanusers_updated);
+	signal_remove("window item changed", (SIGNAL_FUNC) sig_chanusers_updated);
+	signal_remove("nicklist new", (SIGNAL_FUNC) sig_chanusers_updated);
+	signal_remove("nicklist remove", (SIGNAL_FUNC) sig_chanusers_updated);
+	signal_remove("nick mode changed", (SIGNAL_FUNC) sig_chanusers_updated);
+	signal_remove("channel synced", (SIGNAL_FUNC) sig_chanusers_updated);
 	signal_remove("update check changed", (SIGNAL_FUNC) sig_update_check_changed);
         signal_remove("setup changed", (SIGNAL_FUNC) read_settings);
 }

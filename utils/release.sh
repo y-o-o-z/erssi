@@ -183,7 +183,7 @@ case $STEP_NAME in
     check|confirm) nargs 1 TAG ;;
     build|all) nargs 1 TAG; [ -n "$OUT" ] || usage "$STEP_NAME needs --out DIR" ;;
     verify|sums) nargs 1 DIR ;;
-    upload) nargs 2 'TAG DIR' ;;
+    upload|finalize) nargs 2 'TAG DIR' ;;
     tag-message) nargs 1 VERSION ;;
     *) usage "unknown step $STEP_NAME" ;;
 esac
@@ -952,6 +952,24 @@ step_confirm() {
     say "confirm $TAG: ok"
 }
 
+# ── finalize ─────────────────────────────────────────────────────────
+step_finalize() {
+    [ -r "$DIR/SHA256SUMS" ] || die "$DIR/SHA256SUMS not found"
+    commit=$(git -C "$REPO" rev-parse --verify -q "$TAG^{commit}") || die "$TAG is not a local tag in $REPO"
+    printf '# shellter-install.sh RELEASES line:\n'
+    printf '%s %s signed\n\n' "$TAG" "$commit"
+    printf '# erssi.shellter.me checksums:\n'
+    while read -r sum file; do
+        [ -n "$sum" ] && [ -n "$file" ] || continue
+        plat=${file#erssi-"$VERSION"-}
+        plat=${plat%.tar.xz}
+        short_head=$(printf '%s' "$sum" | cut -c1-8)
+        short_tail=$(printf '%s' "$sum" | cut -c56-64)
+        printf '          <div><dt>%s</dt><dd title="%s">sha256 %s…%s</dd></div>\n' \
+            "$plat" "$sum" "$short_head" "$short_tail"
+    done < "$DIR/SHA256SUMS"
+}
+
 # ── all ──────────────────────────────────────────────────────────────
 step_all() {
     step_check
@@ -979,6 +997,7 @@ case $STEP_NAME in
     verify) step_verify ;;
     sums) step_sums ;;
     upload) step_upload ;;
+    finalize) step_finalize ;;
     confirm) step_confirm ;;
     all) DIR=$OUT; step_all ;;
 esac
