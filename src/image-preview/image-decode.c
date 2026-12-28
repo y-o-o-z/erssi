@@ -166,23 +166,11 @@ static void enter_decoder_sandbox(int in_fd, int out_fd)
 		}
 	}
 
-#ifdef HAVE_CAPSICUM
-	{
-		cap_rights_t r_in, r_out;
-
-		cap_rights_init(&r_in, CAP_READ, CAP_FSTAT, CAP_SEEK);
-		cap_rights_init(&r_out, CAP_WRITE);
-		(void) cap_rights_limit(in_fd, &r_in);
-		(void) cap_rights_limit(out_fd, &r_out);
-		(void) cap_enter();
-	}
-#endif
-
 #ifdef __linux__
 	(void) prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0);
 #ifdef HAVE_LANDLOCK
-	/* Deny-all filesystem Landlock ruleset: child can only use already-open
-	 * FDs (in_fd and out_fd). Fails open gracefully on older kernels. */
+	/* Deny-all filesystem Landlock ruleset (must run before RLIMIT_NOFILE=0
+	 * because landlock_create_ruleset() returns a ruleset fd). */
 	{
 		struct landlock_ruleset_attr attr;
 		int ruleset_fd;
@@ -205,7 +193,8 @@ static void enter_decoder_sandbox(int in_fd, int out_fd)
 #endif
 #endif
 
-	/* Bound CPU and forbid creating new files or opening new descriptors */
+	/* Bound CPU and forbid creating new files or opening new descriptors
+	 * before entering Capsicum capability mode. */
 	rl.rlim_cur = 10;
 	rl.rlim_max = 10;
 	(void) setrlimit(RLIMIT_CPU, &rl);
@@ -214,6 +203,18 @@ static void enter_decoder_sandbox(int in_fd, int out_fd)
 	rl.rlim_max = 0;
 	(void) setrlimit(RLIMIT_FSIZE, &rl);
 	(void) setrlimit(RLIMIT_NOFILE, &rl);
+
+#ifdef HAVE_CAPSICUM
+	{
+		cap_rights_t r_in, r_out;
+
+		cap_rights_init(&r_in, CAP_READ, CAP_FSTAT, CAP_SEEK, CAP_FCNTL);
+		cap_rights_init(&r_out, CAP_WRITE);
+		(void) cap_rights_limit(in_fd, &r_in);
+		(void) cap_rights_limit(out_fd, &r_out);
+		(void) cap_enter();
+	}
+#endif
 }
 
 unsigned char *image_decode_file_sandboxed(FILE *fp, int *width, int *height, int *channels,
@@ -263,10 +264,9 @@ unsigned char *image_decode_file_sandboxed(FILE *fp, int *width, int *height, in
 		IMAGE_DECODE_HDR chdr;
 
 		close(pfd[0]);
-		enter_decoder_sandbox(src_fd, pfd[1]);
-
 		memset(&chdr, 0, sizeof(chdr));
 		cfp = fdopen(src_fd, "rb");
+		enter_decoder_sandbox(src_fd, pfd[1]);
 		if (cfp != NULL) {
 			cpx = image_decode_file(cfp, &cw, &ch, &cc, &cwhy);
 			if (cpx != NULL && cw > 0 && ch > 0 &&
