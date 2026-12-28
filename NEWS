@@ -1,3 +1,31 @@
+shellter-v2026.12.6 2026-12-28	y-o-o-z <https://github.com/y-o-o-z/erssi>
+	erssi Shellter Edition 2026.12.6
+
+	A UX, security, WebSocket compression and CI regression release.
+	It keeps private NOTICEs out of Mentions by default, suppresses
+	false activity and hilights during IRCv3 playback batches, adds
+	RFC 7692 permessage-deflate compression to fe-web, sandboxes the
+	image-preview stb_image decoder with Capsicum/Landlock, adds an
+	automated idle-RSS and 500-nick netsplit CI benchmark, and
+	modularizes shellter-install.sh.
+
+	+ Added
+	  - mentions_notices setting (default OFF): private NOTICEs stay
+	    in the Notices window instead of duplicating into Mentions
+	  - IRCv3 batch UX: suppress false activity, hilights and
+	    Mentions during chathistory, znc.in/playback and
+	    soju.im/playback batches
+	  - fe-web: RFC 7692 permessage-deflate WebSocket compression
+	    (server_no_context_takeover; client_no_context_takeover,
+	    zero per-client sliding-window RAM, CRIME/BREACH-safe)
+	  - image-preview: sandbox stb_image decoder in a short-lived
+	    forked worker (Capsicum on FreeBSD, Landlock + rlimits on
+	    Linux) with strict dimension re-validation in parent
+	  - tests: live perf_rss regression test verifying idle RSS and
+	    500-nick netsplit/netjoin burst speed (1500 events)
+	  - installer: modularize shellter-install.sh into
+	    utils/installer/*.sh with utils/build-installer.sh --check
+
 shellter-v2026.12.5 2026-12-18	y-o-o-z <https://github.com/y-o-o-z/erssi>
 	erssi Shellter Edition 2026.12.5
 
