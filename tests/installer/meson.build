@@ -3,6 +3,11 @@
 # installer's own source build leaves them out (meson test --no-suite
 # tooling), since they test the tools, not the erssi being installed, and
 # CI and the release host run them all.
+# Verify shellter-install.sh matches utils/installer/[0-9][0-9]-*.sh
+test('installer modules sync', find_program('sh'),
+  args : [meson.current_source_dir() / '..' / '..' / 'utils' / 'build-installer.sh', '--check'],
+  suite : 'tooling')
+
 # the release order, in this installer and in that of shellter-v1.3.10
 # (skipped without that tag here)
 test('installer versions test', find_program('sh'),
