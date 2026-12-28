@@ -460,16 +460,26 @@ GHashTable *irc_parse_message_tags(const char *tags)
 	return hash;
 }
 
+#define MAX_ACTIVE_BATCHES_PER_SERVER 64
+static GHashTable *server_batches = NULL;
+
 static void irc_server_event_tags(IRC_SERVER_REC *server, const char *line, const char *nick,
                                   const char *address, const char *tags)
 {
-	char *timestr;
+	char *timestr, *batchref;
 	GHashTable *tags_hash = NULL;
 
 	if (tags != NULL && *tags != '\0') {
 		tags_hash = irc_parse_message_tags(tags);
 		if ((timestr = g_hash_table_lookup(tags_hash, "time")) != NULL) {
 			server_meta_stash(SERVER(server), "time", timestr);
+		}
+		if (server_batches != NULL &&
+		    (batchref = g_hash_table_lookup(tags_hash, "batch")) != NULL) {
+			GHashTable *tbl = g_hash_table_lookup(server_batches, server);
+			const char *btype = tbl != NULL ? g_hash_table_lookup(tbl, batchref) : NULL;
+			if (btype != NULL)
+				server_meta_stash(SERVER(server), "batch_type", btype);
 		}
 	}
 
@@ -587,10 +597,7 @@ static void irc_init_server(IRC_SERVER_REC *server)
 	                              (GInputFunction) irc_parse_incoming, server);
 }
 
-/* Per-server active IRCv3 BATCH references (server -> GHashTable(ref -> type)),
- * capped per server to prevent unbounded growth from unclosed BATCHes. */
-#define MAX_ACTIVE_BATCHES_PER_SERVER 64
-static GHashTable *server_batches = NULL;
+/* Per-server active IRCv3 BATCH cleanup on server disconnect */
 
 static void sig_batch_server_disconnected(SERVER_REC *server)
 {

@@ -313,11 +313,25 @@ static gboolean nohilight_ignored(SERVER_REC *server, const char *nick, const ch
 	       0;
 }
 
+static gboolean is_playback_batch(SERVER_REC *server)
+{
+	const char *btype;
+
+	if (server == NULL)
+		return FALSE;
+	btype = server_meta_stash_find(server, "batch_type");
+	if (btype == NULL)
+		return FALSE;
+	return g_ascii_strncasecmp(btype, "chathistory", 11) == 0 ||
+	       g_ascii_strncasecmp(btype, "znc.in/playback", 15) == 0 ||
+	       g_ascii_strncasecmp(btype, "soju.im/playback", 16) == 0;
+}
+
 static void sig_message_private(SERVER_REC *server, const char *msg, const char *nick,
                                 const char *address, const char *target)
 {
 	if (server == NULL || is_own_nick(server, nick) || is_mask_target(target) ||
-	    is_excluded(server))
+	    is_excluded(server) || is_playback_batch(server))
 		return;
 	if (ignore_check(server, nick, address, NULL, msg, MSGLEVEL_MSGS) ||
 	    nohilight_ignored(server, nick, address, NULL, msg, MSGLEVEL_MSGS))
@@ -332,7 +346,7 @@ static void sig_message_irc_action(SERVER_REC *server, const char *msg, const ch
 	if (server == NULL || target == NULL || server->nick == NULL ||
 	    g_ascii_strcasecmp(target, server->nick) != 0)
 		return;
-	if (is_own_nick(server, nick) || is_excluded(server))
+	if (is_own_nick(server, nick) || is_excluded(server) || is_playback_batch(server))
 		return;
 	if (ignore_check(server, nick, address, NULL, msg, MSGLEVEL_ACTIONS | MSGLEVEL_MSGS) ||
 	    nohilight_ignored(server, nick, address, NULL, msg, MSGLEVEL_ACTIONS | MSGLEVEL_MSGS))
@@ -348,12 +362,14 @@ static void sig_message_irc_notice(SERVER_REC *server, const char *msg, const ch
 	char *context;
 	int ignored, level;
 
+	if (!settings_get_bool("mentions_notices"))
+		return;
 	if (server == NULL || msg == NULL || mentions_is_server_nick(nick) || address == NULL ||
 	    *address == '\0')
 		return;
 	if (target == NULL || server->nick == NULL || g_ascii_strcasecmp(target, server->nick) != 0)
 		return;
-	if (is_own_nick(server, nick) || is_excluded(server))
+	if (is_own_nick(server, nick) || is_excluded(server) || is_playback_batch(server))
 		return;
 
 	/* a cnotice is ignored by the ignores of its channel */
@@ -573,6 +589,7 @@ static void cmd_mentions(const char *data, SERVER_REC *server, void *item)
 void fe_mentions_init(void)
 {
 	settings_add_str("mentions", "mentions_window", "Mentions");
+	settings_add_bool("mentions", "mentions_notices", TRUE);
 	settings_add_bool("mentions", "mentions_log", FALSE);
 	settings_add_str("mentions", "mentions_log_file", "");
 	settings_add_str("mentions", "mentions_exclude_networks", "");

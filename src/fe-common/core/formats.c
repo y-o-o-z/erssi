@@ -479,6 +479,17 @@ void format_create_dest_tag_meta(TEXT_DEST_REC *dest, void *server, const char *
 	dest->level = level;
 	dest->window = window != NULL ? window : window_find_closest(server, target, level);
 	dest->meta = meta != NULL ? meta : global_meta;
+
+	if (dest->meta != NULL) {
+		const char *btype = g_hash_table_lookup(dest->meta, "batch_type");
+		if (btype != NULL &&
+		    (g_ascii_strncasecmp(btype, "chathistory", 11) == 0 ||
+		     g_ascii_strncasecmp(btype, "znc.in/playback", 15) == 0 ||
+		     g_ascii_strncasecmp(btype, "soju.im/playback", 16) == 0)) {
+			dest->level = (dest->level | MSGLEVEL_NO_ACT | MSGLEVEL_NOHILIGHT) &
+			              ~MSGLEVEL_HILIGHT;
+		}
+	}
 }
 
 void format_create_dest_tag(TEXT_DEST_REC *dest, void *server, const char *server_tag,
