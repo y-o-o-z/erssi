@@ -586,6 +586,39 @@ static gboolean request_has_header(const char *data, const char *name)
 	return request_header(data, name) != NULL;
 }
 
+#ifdef HAVE_ZLIB
+/* Check whether the upgrade request's Sec-WebSocket-Extensions header
+ * offers the RFC 7692 permessage-deflate token. */
+static gboolean client_offers_deflate(const char *headers)
+{
+	const char *ext_line, *p, *end;
+	const char *tok = "permessage-deflate";
+	gsize tok_len = strlen(tok);
+
+	ext_line = request_header(headers, "Sec-WebSocket-Extensions");
+	if (ext_line == NULL)
+		return FALSE;
+
+	p = ext_line + strlen("Sec-WebSocket-Extensions:");
+	end = strpbrk(p, "\r\n");
+	if (end == NULL)
+		end = p + strlen(p);
+
+	while (p < end) {
+		const char *s, *e;
+		while (p < end && (*p == ' ' || *p == '\t' || *p == ',' || *p == ';'))
+			p++;
+		s = p;
+		while (p < end && *p != ' ' && *p != '\t' && *p != ',' && *p != ';')
+			p++;
+		e = p;
+		if ((gsize) (e - s) == tok_len && g_ascii_strncasecmp(s, tok, tok_len) == 0)
+			return TRUE;
+	}
+	return FALSE;
+}
+#endif
+
 /* Handle WebSocket handshake (RFC 6455) */
 static int fe_web_handle_handshake(WEB_CLIENT_REC *client, const char *data)
 {
@@ -701,6 +734,14 @@ static int fe_web_handle_handshake(WEB_CLIENT_REC *client, const char *data)
 	g_string_append(response, "Upgrade: websocket\r\n");
 	g_string_append(response, "Connection: Upgrade\r\n");
 	g_string_append_printf(response, "Sec-WebSocket-Accept: %s\r\n", accept_key);
+#ifdef HAVE_ZLIB
+	if (client_offers_deflate(data)) {
+		client->deflate_enabled = TRUE;
+		g_string_append(
+		    response,
+		    "Sec-WebSocket-Extensions: permessage-deflate; server_no_context_takeover; client_no_context_takeover\r\n");
+	}
+#endif
 	g_string_append(response, "\r\n");
 
 	/* Send response (queued if the socket is full) */
@@ -744,8 +785,14 @@ static void close_with_status(WEB_CLIENT_REC *client, int code)
 static int frame_refused(WEB_CLIENT_REC *client, guchar first_byte, int opcode,
                          guint64 payload_len)
 {
-	/* 5.2: no extension is ever negotiated, so the reserved bits are 0 */
-	if ((first_byte & 0x70) != 0)
+	/* 5.2 & RFC 7692 6.1: RSV2/RSV3 are never negotiated; RSV1 is only
+	 * valid on the first frame of a data message when permessage-deflate
+	 * was negotiated */
+	if ((first_byte & 0x30) != 0)
+		return WS_CLOSE_PROTOCOL_ERROR;
+	if ((first_byte & 0x40) != 0 &&
+	    (!client->deflate_enabled ||
+	     (opcode != WS_OPCODE_TEXT && opcode != WS_OPCODE_BINARY)))
 		return WS_CLOSE_PROTOCOL_ERROR;
 
 	switch (opcode) {
@@ -855,11 +902,35 @@ static gboolean handle_websocket_message(WEB_CLIENT_REC *client, int opcode, guc
 	return TRUE;
 }
 
+static gboolean deliver_data_message(WEB_CLIENT_REC *client, int opcode, gboolean compressed,
+                                     guchar *data, gsize len)
+{
+#ifdef HAVE_ZLIB
+	if (compressed) {
+		guchar *inflated = NULL;
+		gsize inflated_len = 0;
+		int r;
+
+		r = fe_web_websocket_inflate(data, len, FE_WEB_MAX_FRAME, &inflated, &inflated_len);
+		g_free(data);
+		if (r != 1) {
+			close_with_status(client, r == -2 ? WS_CLOSE_TOO_BIG : WS_CLOSE_INVALID_DATA);
+			return FALSE;
+		}
+		data = inflated;
+		len = inflated_len;
+	}
+#else
+	(void) compressed;
+#endif
+	return handle_websocket_message(client, opcode, data, len);
+}
+
 /* A text, binary or continuation frame that frame_refused() let through:
  * a whole message, or a fragment of one (RFC 6455 5.4), which is kept
  * until the last one (FIN set) comes. Returns FALSE when the client is
  * closed. */
-static gboolean handle_data_frame(WEB_CLIENT_REC *client, int fin, int opcode,
+static gboolean handle_data_frame(WEB_CLIENT_REC *client, int fin, int opcode, gboolean compressed,
                                   const guchar *payload, gsize len, const guchar mask_key[4])
 {
 	guchar *data;
@@ -871,13 +942,14 @@ static gboolean handle_data_frame(WEB_CLIENT_REC *client, int fin, int opcode,
 		memcpy(data, payload, len);
 		fe_web_websocket_unmask(data, len, mask_key);
 		data[len] = '\0';
-		return handle_websocket_message(client, opcode, data, len);
+		return deliver_data_message(client, opcode, compressed, data, len);
 	}
 
 	if (opcode != WS_OPCODE_CONTINUATION) {
 		client->fragments = g_byte_array_new();
 		client->fragments_opcode = opcode;
 		client->fragments_count = 0;
+		client->fragments_compressed = compressed ? 1 : 0;
 	}
 	/* each frame has its own mask, from its first byte */
 	start = client->fragments->len;
@@ -895,7 +967,8 @@ static gboolean handle_data_frame(WEB_CLIENT_REC *client, int fin, int opcode,
 	g_byte_array_append(client->fragments, (const guchar *) "", 1);
 	data = g_byte_array_free(client->fragments, FALSE);
 	client->fragments = NULL;
-	return handle_websocket_message(client, client->fragments_opcode, data, len);
+	return deliver_data_message(client, client->fragments_opcode,
+	                            client->fragments_compressed != 0, data, len);
 }
 
 /* Handle WebSocket data */
@@ -960,7 +1033,9 @@ static void fe_web_handle_websocket_data(WEB_CLIENT_REC *client)
 		/* Handle different opcodes */
 		if (opcode == WS_OPCODE_TEXT || opcode == WS_OPCODE_BINARY ||
 		    opcode == WS_OPCODE_CONTINUATION) { /* binary = encrypted */
-			if (!handle_data_frame(client, fin, opcode, payload, payload_len, mask_key))
+			gboolean compressed = (client->input_buffer->data[0] & 0x40) != 0;
+			if (!handle_data_frame(client, fin, opcode, compressed, payload, payload_len,
+			                       mask_key))
 				return;
 		} else if (opcode == WS_OPCODE_CLOSE) {
 			/* RFC 6455 5.5.1: answer with a Close frame (echoing the

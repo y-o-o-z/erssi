@@ -552,6 +552,166 @@ static void test_close_status_echoed_when_valid(void)
 	g_byte_array_unref(got);
 }
 
+#ifdef HAVE_ZLIB
+static void test_deflate_roundtrip_and_limits(void)
+{
+	GString *big = g_string_new(NULL);
+	guchar *comp = NULL, *out = NULL;
+	gsize comp_len = 0, out_len = 0;
+	int i, r;
+	static const guchar garbage[] = { 0xff, 0xff, 0xff, 0xff, 0x00, 0x01 };
+
+	for (i = 0; i < 64; i++)
+		g_string_append(big, "{\"type\":\"message\",\"text\":\"hello shellter irc world\"}");
+
+	g_assert_true(fe_web_websocket_deflate((const guchar *) big->str, big->len, &comp, &comp_len));
+	g_assert_cmpuint(comp_len, <, big->len / 4);
+
+	r = fe_web_websocket_inflate(comp, comp_len, FE_WEB_MAX_FRAME, &out, &out_len);
+	g_assert_cmpint(r, ==, 1);
+	g_assert_cmpuint(out_len, ==, big->len);
+	g_assert_cmpmem(out, out_len, big->str, big->len);
+	g_free(out);
+	out = NULL;
+
+	/* Output larger than max_out is rejected with -2 (zip-bomb guard) */
+	r = fe_web_websocket_inflate(comp, comp_len, 128, &out, &out_len);
+	g_assert_cmpint(r, ==, -2);
+	g_assert_null(out);
+
+	/* Corrupt deflate data is rejected with -1 */
+	r = fe_web_websocket_inflate(garbage, sizeof(garbage), FE_WEB_MAX_FRAME, &out, &out_len);
+	g_assert_cmpint(r, ==, -1);
+	g_assert_null(out);
+
+	g_free(comp);
+	g_string_free(big, TRUE);
+}
+
+static void test_deflate_handshake_and_frames(void)
+{
+	WEB_CLIENT_REC *c = fe_web_fuzz_client_new_peer("p", FALSE, FALSE);
+	char *base = test_request(FE_WEB_FUZZ_PASSWORD);
+	char *end = strstr(base, "\r\n\r\n");
+	GString *req = g_string_new(NULL);
+	guchar *comp = NULL;
+	gsize comp_len = 0, before;
+	GByteArray *f;
+	static const char expected_hdr[] =
+	    "Sec-WebSocket-Extensions: permessage-deflate; server_no_context_takeover; "
+	    "client_no_context_takeover\r\n";
+
+	g_assert_nonnull(end);
+	g_string_append_len(req, base, end - base);
+	g_string_append(req, "\r\nSec-WebSocket-Extensions: permessage-deflate; "
+	                     "client_max_window_bits\r\n\r\n");
+	g_free(base);
+
+	fe_web_fuzz_client_send(c, (const guchar *) req->str, req->len);
+	g_string_free(req, TRUE);
+	g_assert_true(c->authenticated);
+	g_assert_true(c->deflate_enabled);
+	g_assert_true(contains(fe_web_fuzz_received(), expected_hdr, strlen(expected_hdr)));
+
+	/* Compressed single-frame text message (RSV1=1) */
+	g_assert_true(fe_web_websocket_deflate((const guchar *) json_ping, strlen(json_ping),
+	                                       &comp, &comp_len));
+	f = test_frame(WS_OPCODE_TEXT, comp, comp_len, TRUE);
+	f->data[0] |= 0x40; /* RSV1 */
+	before = fe_web_fuzz_received()->len;
+	fe_web_fuzz_client_send(c, f->data, f->len);
+	g_assert_true(fe_web_fuzz_client_alive(c));
+	g_assert_cmpuint(fe_web_fuzz_received()->len, >, before);
+	g_byte_array_unref(f);
+
+	/* Compressed fragmented message: RSV1 on first fragment only */
+	if (comp_len >= 2) {
+		gsize half = comp_len / 2;
+		GByteArray *f1 = test_frame(WS_OPCODE_TEXT, comp, half, TRUE);
+		GByteArray *f2 = test_frame(WS_OPCODE_CONTINUATION, comp + half, comp_len - half,
+		                            TRUE);
+		f1->data[0] = (f1->data[0] & 0x7f) | 0x40; /* FIN=0, RSV1=1 */
+		before = fe_web_fuzz_received()->len;
+		fe_web_fuzz_client_send(c, f1->data, f1->len);
+		fe_web_fuzz_client_send(c, f2->data, f2->len);
+		g_assert_true(fe_web_fuzz_client_alive(c));
+		g_assert_cmpuint(fe_web_fuzz_received()->len, >, before);
+		g_byte_array_unref(f1);
+		g_byte_array_unref(f2);
+	}
+	g_free(comp);
+
+	/* Server->client large JSON message is compressed with RSV1=1 */
+	{
+		WEB_MESSAGE_REC *msg = fe_web_message_new(WEB_MSG_MESSAGE);
+		GString *text = g_string_new(NULL);
+		int i;
+		const GByteArray *rx;
+		int fin, opcode, masked;
+		guint64 plen;
+		guchar mkey[4];
+		gsize hlen;
+		guchar *inflated = NULL;
+		gsize inflated_len = 0;
+
+		for (i = 0; i < 20; i++)
+			g_string_append(text, "compressible shellter payload ");
+		msg->server_tag = g_strdup("IRCnet");
+		msg->target = g_strdup("#shellter");
+		msg->nick = g_strdup("yooz");
+		msg->text = g_string_free(text, FALSE);
+
+		before = fe_web_fuzz_received()->len;
+		c->encryption_enabled = FALSE;
+		fe_web_send_message(c, msg);
+		fe_web_message_free(msg);
+		fe_web_fuzz_read_peer(4096);
+
+		rx = fe_web_fuzz_received();
+		g_assert_cmpuint(rx->len, >, before + 2);
+		g_assert_true((rx->data[before] & 0x40) != 0); /* RSV1 set */
+		g_assert_cmpint(fe_web_websocket_parse_header(rx->data + before, rx->len - before,
+		                                              &fin, &opcode, &masked, &plen, mkey,
+		                                              &hlen),
+		                ==, 1);
+		g_assert_cmpint(opcode, ==, WS_OPCODE_TEXT);
+		g_assert_cmpint(fe_web_websocket_inflate(rx->data + before + hlen, plen,
+		                                         FE_WEB_MAX_FRAME, &inflated,
+		                                         &inflated_len),
+		                ==, 1);
+		g_assert_nonnull(strstr((const char *) inflated, "compressible shellter payload"));
+		g_free(inflated);
+	}
+
+	/* Corrupt deflate payload closes with 1007 (invalid data) */
+	{
+		static const guchar bad[] = { 0xff, 0xff, 0xff, 0xff };
+		static const guchar close_1007[] = { 0x88, 0x02, 0x03, 0xEF };
+		GByteArray *bf = test_frame(WS_OPCODE_TEXT, bad, sizeof(bad), TRUE);
+		bf->data[0] |= 0x40;
+		fe_web_fuzz_client_send(c, bf->data, bf->len);
+		g_assert_false(fe_web_fuzz_client_alive(c));
+		g_assert_true(ends_with(fe_web_fuzz_received(), close_1007, sizeof(close_1007)));
+		g_byte_array_unref(bf);
+	}
+
+	fe_web_fuzz_client_free(c);
+}
+
+static void test_deflate_rsv1_on_ping_closes_1002(void)
+{
+	WEB_CLIENT_REC *c = fe_web_fuzz_client_new_peer("p", TRUE, FALSE);
+	GByteArray *f = test_frame(WS_OPCODE_PING, "hi", 2, TRUE);
+
+	c->deflate_enabled = TRUE;
+	f->data[0] |= 0x40; /* RSV1 forbidden on control frames */
+	fe_web_fuzz_client_send(c, f->data, f->len);
+	assert_refused(c);
+	g_byte_array_unref(f);
+	fe_web_fuzz_client_free(c);
+}
+#endif
+
 int main(int argc, char **argv)
 {
 	test_init(&argc, &argv);
@@ -592,6 +752,14 @@ int main(int argc, char **argv)
 	                test_header_after_request_not_read);
 	g_test_add_func("/fe-web/frames/close-status-echoed-when-valid",
 	                test_close_status_echoed_when_valid);
+#ifdef HAVE_ZLIB
+	g_test_add_func("/fe-web/frames/deflate-roundtrip-and-limits",
+	                test_deflate_roundtrip_and_limits);
+	g_test_add_func("/fe-web/frames/deflate-handshake-and-frames",
+	                test_deflate_handshake_and_frames);
+	g_test_add_func("/fe-web/frames/deflate-rsv1-on-ping-closes-1002",
+	                test_deflate_rsv1_on_ping_closes_1002);
+#endif
 
 	return g_test_run();
 }

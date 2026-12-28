@@ -116,7 +116,7 @@ act() {
 }
 
 UTILS=$(cd -- "$(dirname -- "$0")" && pwd) || exit 1
-PKGS=git,ca-certificates,gcc,meson,ninja-build,pkgconf,libglib2.0-dev,libssl-dev,libperl-dev,libutf8proc-dev,libgcrypt20-dev,libotr5-dev,libcurl4-openssl-dev,libchafa-dev,python3,perl,binutils,xz-utils,openssh-client,libsodium23
+PKGS=git,ca-certificates,gcc,meson,ninja-build,pkgconf,libglib2.0-dev,libssl-dev,zlib1g-dev,libperl-dev,libutf8proc-dev,libgcrypt20-dev,libotr5-dev,libcurl4-openssl-dev,libchafa-dev,python3,perl,binutils,xz-utils,openssh-client,libsodium23
 ALL_PLATFORMS="debian13-amd64 debian12-amd64 ubuntu24-amd64 freebsd14-amd64 freebsd15-amd64"
 
 # ── options ──────────────────────────────────────────────────────────

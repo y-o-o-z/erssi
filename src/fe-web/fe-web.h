@@ -97,12 +97,16 @@ typedef struct {
 	GByteArray *fragments;
 	int fragments_opcode;
 	unsigned int fragments_count;
+	unsigned int fragments_compressed : 1;
 	int recv_tag;
 	guint handshake_tag; /* closes the client if it does not log in in time */
 
 	/* SSL/TLS */
 	FE_WEB_SSL_CHANNEL *ssl_channel; /* SSL wrapper (if SSL enabled) */
 	unsigned int use_ssl : 1;        /* Whether this connection uses SSL */
+
+	/* Compression (RFC 7692 permessage-deflate) */
+	unsigned int deflate_enabled : 1;
 
 	/* Encryption */
 	unsigned int encryption_enabled : 1; /* Whether this connection uses encryption */
@@ -293,5 +297,17 @@ void fe_web_websocket_unmask(guchar *payload, guint64 payload_len, const guchar 
 
 guchar *fe_web_websocket_create_frame(int opcode, const guchar *payload, guint64 payload_len,
                                       gsize *frame_len);
+guchar *fe_web_websocket_create_frame_ex(int opcode, int rsv1, const guchar *payload,
+                                         guint64 payload_len, gsize *frame_len);
+
+/* RFC 7692 permessage-deflate (only active when built with zlib) */
+#define FE_WEB_DEFLATE_MIN_LEN 256
+#ifdef HAVE_ZLIB
+gboolean fe_web_websocket_deflate(const guchar *in, gsize in_len, guchar **out, gsize *out_len);
+/* Returns 1 on success (*out is NUL-terminated at *out_len), -1 on corrupt
+ * deflate data, -2 if decompressed output would exceed max_out. */
+int fe_web_websocket_inflate(const guchar *in, gsize in_len, gsize max_out, guchar **out,
+                             gsize *out_len);
+#endif
 
 #endif /* IRSSI_FE_WEB_FE_WEB_H */

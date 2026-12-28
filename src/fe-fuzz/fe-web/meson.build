@@ -22,7 +22,7 @@ libfe_web_fuzz_a = static_library('fe_web_fuzz',
   + [ irssi_version_h ],
   include_directories : rootinc,
   implicit_include_directories : false,
-  dependencies : [dep, openssl_dep],
+  dependencies : fe_web_deps,
   build_by_default : false,
 )
 
@@ -47,7 +47,7 @@ foreach name : fe_web_fuzz_targets
       include_directories : rootinc,
       implicit_include_directories : false,
       install : true,
-      dependencies : [dep, openssl_dep],
+      dependencies : fe_web_deps,
     )
   endif
 
@@ -56,7 +56,7 @@ foreach name : fe_web_fuzz_targets
     link_with : fe_web_fuzz_link_with,
     include_directories : rootinc,
     implicit_include_directories : false,
-    dependencies : [dep, openssl_dep],
+    dependencies : fe_web_deps,
     build_by_default : false,
   )
   test('fe-web fuzz corpus ' + name, replay,

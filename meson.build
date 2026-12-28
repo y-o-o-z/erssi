@@ -551,13 +551,21 @@ endif
 ##########
 
 have_fe_web = false
+have_zlib = false
+zlib_dep = dependency('', required : false)
 if want_fe_web
   # fe-web requires OpenSSL for WebSocket and encryption
   openssl_dep = dependency('openssl', required : require_fe_web, static : want_static_dependency, include_type : 'system')
   if openssl_dep.found()
     have_fe_web = true
+    zlib_dep = dependency('zlib', required : false, static : want_static_dependency, include_type : 'system')
+    if not zlib_dep.found() and cc.has_header('zlib.h')
+      zlib_dep = cc.find_library('z', required : false)
+    endif
+    have_zlib = zlib_dep.found()
   endif
 endif
+fe_web_deps = have_zlib ? [dep, openssl_dep, zlib_dep] : [dep, openssl_dep]
 
 #######
 # E2E #
@@ -644,6 +652,7 @@ endif
 conf = configuration_data()
 
 conf.set('HAVE_CAPSICUM', have_capsicum, description : 'Build with Capsicum support')
+conf.set('HAVE_ZLIB', have_zlib, description : 'Build with zlib support (WebSocket permessage-deflate)')
 conf.set('HAVE_GMODULE', true)
 conf.set('TERM_TRUECOLOR', true)
 conf.set('USE_GREGEX', true)

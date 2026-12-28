@@ -27,7 +27,7 @@ shared_library('fe_web',
   name_suffix : module_suffix,
   install : true,
   install_dir : moduledir,
-  dependencies : [dep, openssl_dep],
+  dependencies : fe_web_deps,
   override_options : ['b_lundef=false'],
 )
 

@@ -8,7 +8,7 @@ foreach name : ['output', 'socket', 'pacing', 'login', 'frames', 'unload', 'e2e'
     link_with : fe_web_fuzz_link_with,
     include_directories : rootinc,
     implicit_include_directories : false,
-    dependencies : [dep, openssl_dep],
+    dependencies : fe_web_deps,
   )
   test('test-fe-web-' + name + ' test', exe,
     env : fuzz_test_env,
@@ -25,7 +25,7 @@ if have_e2e
     link_with : fe_web_fuzz_link_with + [libe2e_proto_a],
     include_directories : rootinc,
     implicit_include_directories : false,
-    dependencies : [dep, openssl_dep],
+    dependencies : fe_web_deps,
   )
   test('test-fe-web-e2e-module test', exe,
     env : fuzz_test_env,

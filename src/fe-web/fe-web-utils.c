@@ -479,9 +479,30 @@ void fe_web_send_message(WEB_CLIENT_REC *client, WEB_MESSAGE_REC *msg)
 		frame = fe_web_websocket_create_frame(WS_OPCODE_BINARY, encrypted, encrypted_len, &frame_len);
 		g_free(encrypted);
 	} else {
-		/* Create WebSocket text frame with plain JSON */
-		frame = fe_web_websocket_create_frame(WS_OPCODE_TEXT, (const guchar *) json, strlen(json),
-		                                      &frame_len);
+		gsize json_len = strlen(json);
+#ifdef HAVE_ZLIB
+		if (client->deflate_enabled && json_len >= FE_WEB_DEFLATE_MIN_LEN) {
+			guchar *compressed = NULL;
+			gsize compressed_len = 0;
+
+			if (fe_web_websocket_deflate((const guchar *) json, json_len, &compressed,
+			                             &compressed_len) &&
+			    compressed_len < json_len) {
+				frame = fe_web_websocket_create_frame_ex(
+				    WS_OPCODE_TEXT, 1, compressed, compressed_len, &frame_len);
+				g_free(compressed);
+			} else {
+				g_free(compressed);
+				frame = fe_web_websocket_create_frame(
+				    WS_OPCODE_TEXT, (const guchar *) json, json_len, &frame_len);
+			}
+		} else
+#endif
+		{
+			/* Create WebSocket text frame with plain JSON */
+			frame = fe_web_websocket_create_frame(WS_OPCODE_TEXT, (const guchar *) json,
+			                                      json_len, &frame_len);
+		}
 	}
 
 	/* Send frame: written now or queued in order behind earlier ones; FALSE
