@@ -58,6 +58,9 @@
         Name of the Mentions window. Empty: no window; the log and the
         "mention" signal still work. A name another window already has
         is refused.
+    mentions_notices = OFF
+        Also copy private NOTICEs from other users into Mentions.
+        When OFF (default), private NOTICEs stay in the Notices window.
     mentions_log = OFF
         (the default config of a new home sets ON; an existing config
         keeps OFF)

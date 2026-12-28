@@ -124,6 +124,15 @@ def main():
         assert wait_ml("[E2E] PM <bob> dances"), ml_text()
 
     def t_notice_from_person():
+        alice = st["alice"]
+        # Default is mentions_notices = OFF: private NOTICEs stay in Notices.
+        st["bob"].send("NOTICE alice :psst default off")
+        assert alice.wait_file(alice.all_log(), "psst default off", WAIT), "notice not delivered"
+        absent_ml("psst default off")
+        # When enabled, private NOTICEs from a person are recorded.
+        off = log_size()
+        alice.type_and_wait("/set mentions_notices ON")
+        assert wait_log_re(r"mentions_notices\s+(= )?ON", off), "mentions_notices not enabled"
         st["bob"].send("NOTICE alice :psst")
         assert wait_ml("[E2E] NOTICE <bob> psst"), ml_text()
 

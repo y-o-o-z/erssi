@@ -589,7 +589,7 @@ static void cmd_mentions(const char *data, SERVER_REC *server, void *item)
 void fe_mentions_init(void)
 {
 	settings_add_str("mentions", "mentions_window", "Mentions");
-	settings_add_bool("mentions", "mentions_notices", TRUE);
+	settings_add_bool("mentions", "mentions_notices", FALSE);
 	settings_add_bool("mentions", "mentions_log", FALSE);
 	settings_add_str("mentions", "mentions_log_file", "");
 	settings_add_str("mentions", "mentions_exclude_networks", "");
