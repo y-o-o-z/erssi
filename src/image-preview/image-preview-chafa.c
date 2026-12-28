@@ -391,7 +391,7 @@ GString *image_render_chafa(const char *image_path,
 		                          safe_file_strerror(errno));
 		return NULL;
 	}
-	pixels = image_decode_file(fp, &img_width, &img_height, &img_channels, &why);
+	pixels = image_decode_file_sandboxed(fp, &img_width, &img_height, &img_channels, &why);
 	fclose(fp);
 	if (pixels == NULL) {
 		image_preview_debug_print("CHAFA: Not loading %s: %s", image_path, why);

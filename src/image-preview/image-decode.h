@@ -17,6 +17,11 @@
  * from its current position. Free the pixels with image_decode_free(). */
 unsigned char *image_decode_file(FILE *fp, int *width, int *height, int *channels,
                                  const char **why);
+/* Same as image_decode_file(), but runs stb_image inside a short-lived
+ * sandboxed child process (Capsicum on FreeBSD, Landlock + rlimits on
+ * Linux) with no filesystem or network access. */
+unsigned char *image_decode_file_sandboxed(FILE *fp, int *width, int *height, int *channels,
+                                           const char **why);
 unsigned char *image_decode_memory(const unsigned char *data, size_t len, int *width,
                                    int *height, int *channels, const char **why);
 void image_decode_free(unsigned char *pixels);

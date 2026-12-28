@@ -186,11 +186,52 @@ static void test_real_images(void)
 	g_free(raw);
 }
 
+static void test_sandboxed_decode(void)
+{
+	static const guint8 plain[] = {
+		0, 255, 0, 0, 255, 0, 255, 0, 255,
+		0, 0, 0, 255, 255, 1, 2, 3, 255,
+	};
+	GByteArray *b = png(2, 2, FALSE, plain, sizeof(plain));
+	FILE *fp;
+	unsigned char *px;
+	const char *why = NULL;
+	int w = 0, h = 0, ch = 0;
+
+	/* Valid PNG decoded inside sandboxed child */
+	fp = tmpfile();
+	g_assert_nonnull(fp);
+	g_assert_cmpuint(fwrite(b->data, 1, b->len, fp), ==, b->len);
+	rewind(fp);
+	px = image_decode_file_sandboxed(fp, &w, &h, &ch, &why);
+	fclose(fp);
+	g_assert_nonnull(px);
+	g_assert_cmpint(w, ==, 2);
+	g_assert_cmpint(h, ==, 2);
+	g_assert_cmpint(px[0], ==, 255);
+	g_assert_cmpint(px[12], ==, 1);
+	image_decode_free(px);
+	g_byte_array_unref(b);
+
+	/* Oversized PNG rejected inside sandboxed child */
+	b = png_header(4096, 4097, 8);
+	fp = tmpfile();
+	g_assert_nonnull(fp);
+	g_assert_cmpuint(fwrite(b->data, 1, b->len, fp), ==, b->len);
+	rewind(fp);
+	px = image_decode_file_sandboxed(fp, &w, &h, &ch, &why);
+	fclose(fp);
+	g_assert_null(px);
+	g_assert_cmpstr(why, ==, TOO_LARGE);
+	g_byte_array_unref(b);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/image-decode/limits", test_limits);
 	g_test_add_func("/image-decode/inflate-bomb", test_inflate_bomb);
 	g_test_add_func("/image-decode/real-images", test_real_images);
+	g_test_add_func("/image-decode/sandboxed", test_sandboxed_decode);
 	return g_test_run();
 }
