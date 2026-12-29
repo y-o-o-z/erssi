@@ -1,3 +1,36 @@
+shellter-v2026.12.10 2026-12-29	y-o-o-z <https://github.com/y-o-o-z/erssi>
+	erssi Shellter Edition 2026.12.10
+
+	A major UX, IRCv3, security and zero-Perl release. It adds
+	IRCv3 chathistory and MARKREAD, native C pmguard with CTCP
+	policy, /URLS, timed /MUTE and /FIND, collapsible networks in
+	the left sidepanel, activity-sorted nicklist, /PRIVACY boss-key
+	mode, Landlock sandboxing for /SEARCH, 6-digit RPE2E SAS codes,
+	and fixes a heap-buffer-overflow in IRCv3 BATCH/MARKREAD.
+
+	+ Added
+	  - IRCv3 draft/chathistory (/CHATHISTORY) and draft/read-marker
+	    (automatic MARKREAD on window switch, ircv3_markread)
+	  - Native C pmguard (fe-pmguard.c, default pmguard_enabled OFF)
+	    with CTCP policy (pmguard_ctcp: off/limit/strict/block)
+	  - Native C local URL collector (/URLS, urls_max = 50)
+	  - Timed channel muting (/MUTE / /UNMUTE) and quick window
+	    fuzzy jump (/FIND)
+	  - Collapsible networks in left sidepanel (/COLLAPSE / /EXPAND)
+	  - Activity-sorted nicklist (nicklist_sort = rank|activity)
+	  - Boss-key privacy screen (/PRIVACY [on|off|toggle])
+	  - RPE2E 6-digit Short Authentication String (SAS) in /e2e verify
+	  - Read-only Landlock + rlimit sandboxing for /SEARCH child
+	  - utils/publish-site.sh checksum/version verifier
+
+	+ Improved
+	  - Call malloc_trim(0) on glibc when clearing large scrollbacks
+	  - Fuzz corpus seeds for permessage-deflate and BATCH/MARKREAD
+
+	+ Fixed
+	  - Fix heap-buffer-overflow in event_batch() and event_markread()
+	    (free event_get_params() result with g_free(), not cmd_params_free())
+
 shellter-v2026.12.9 2026-12-28	y-o-o-z <https://github.com/y-o-o-z/erssi>
 	erssi Shellter Edition 2026.12.9
 
