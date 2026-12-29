@@ -1,0 +1,28 @@
+%9Syntax:%9
+
+    URLS [<count> | CLEAR]
+
+%9Description:%9
+
+    Lists recent http:// and https:// URLs captured in the active
+    channel or query window. Useful in terminals or multiplexers (such
+    as GNU Screen) where OSC 8 hyperlinks are not supported.
+
+    All collection happens locally in memory; no URLs are ever sent to
+    external services.
+
+%9Settings:%9
+
+    urls_max = 50
+        Maximum number of recent URLs kept per channel or query. Set to
+        0 to disable collection.
+
+%9Examples:%9
+
+    /URLS
+    /URLS 10
+    /URLS CLEAR
+
+%9See also:%9
+
+    TERM_HYPERLINKS, SET

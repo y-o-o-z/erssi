@@ -27,6 +27,8 @@
 #include <irssi/src/core/refstrings.h>
 
 #include <irssi/src/irc/core/irc-channels.h>
+#include <irssi/src/irc/core/irc-commands.h>
+#include <irssi/src/core/window-item-def.h>
 #include <irssi/src/irc/core/irc-servers.h>
 #include <irssi/src/irc/core/servers-redirect.h>
 
@@ -638,6 +640,60 @@ static void event_batch(IRC_SERVER_REC *server, const char *data)
 	cmd_params_free(free_arg);
 }
 
+static void event_markread(IRC_SERVER_REC *server, const char *data)
+{
+	char *params, *target, *ts;
+	void *free_arg;
+
+	g_return_if_fail(server != NULL);
+	g_return_if_fail(data != NULL);
+
+	params = event_get_params(data, 2, &target, &ts);
+	free_arg = params;
+	if (target != NULL && *target != '\0')
+		signal_emit("irc markread", 3, server, target, ts != NULL ? ts : "");
+	cmd_params_free(free_arg);
+}
+
+/* SYNTAX: CHATHISTORY [<target>] [<limit>] */
+static void cmd_chathistory(const char *data, IRC_SERVER_REC *server, WI_ITEM_REC *item)
+{
+	char **args;
+	const char *target = NULL;
+	int limit = 50;
+
+	CMD_IRC_SERVER(server);
+	if (!i_slist_find_string(server->cap_active, CAP_CHATHISTORY)) {
+		signal_emit("error command", 2, GINT_TO_POINTER(CMDERR_NOT_CONNECTED), NULL);
+		return;
+	}
+
+	args = g_strsplit(data, " ", 2);
+	if (args[0] != NULL && *args[0] != '\0') {
+		char *endp = NULL;
+		long v = strtol(args[0], &endp, 10);
+		if (endp != NULL && *endp == '\0' && v > 0 && args[1] == NULL) {
+			/* /CHATHISTORY <limit> on current window item */
+			limit = (int) (v > 500 ? 500 : v);
+		} else {
+			target = args[0];
+			if (args[1] != NULL && *args[1] != '\0') {
+				long v2 = strtol(args[1], &endp, 10);
+				if (endp != NULL && *endp == '\0' && v2 > 0)
+					limit = (int) (v2 > 500 ? 500 : v2);
+			}
+		}
+	}
+
+	if (target == NULL && item != NULL)
+		target = window_item_get_target(item);
+
+	if (target != NULL && *target != '\0')
+		irc_send_cmdv(server, "CHATHISTORY LATEST %s * %d", target, limit);
+
+	g_strfreev(args);
+}
+
 void irc_irc_init(void)
 {
 	server_batches = g_hash_table_new_full(g_direct_hash, g_direct_equal,
@@ -649,6 +705,8 @@ void irc_irc_init(void)
 	signal_add("server disconnected", (SIGNAL_FUNC) sig_batch_server_disconnected);
 	signal_add("server incoming", (SIGNAL_FUNC) irc_parse_incoming_line);
 	signal_add("event batch", (SIGNAL_FUNC) event_batch);
+	signal_add("event markread", (SIGNAL_FUNC) event_markread);
+	command_bind_irc("chathistory", NULL, (SIGNAL_FUNC) cmd_chathistory);
 
 	current_server_event = NULL;
 	signal_default_event = signal_get_uniq_id("default event");
@@ -659,6 +717,8 @@ void irc_irc_init(void)
 
 void irc_irc_deinit(void)
 {
+	command_unbind("chathistory", (SIGNAL_FUNC) cmd_chathistory);
+	signal_remove("event markread", (SIGNAL_FUNC) event_markread);
 	signal_remove("event batch", (SIGNAL_FUNC) event_batch);
 	signal_remove("server event", (SIGNAL_FUNC) irc_server_event);
 	signal_remove("server event tags", (SIGNAL_FUNC) irc_server_event_tags);

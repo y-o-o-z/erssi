@@ -294,6 +294,8 @@ static void server_init_1(IRC_SERVER_REC *server)
 	irc_cap_toggle(server, CAP_SERVER_TIME, TRUE);
 	irc_cap_toggle(server, CAP_BATCH, TRUE);
 	irc_cap_toggle(server, CAP_LABELED_RESPONSE, TRUE);
+	irc_cap_toggle(server, CAP_CHATHISTORY, TRUE);
+	irc_cap_toggle(server, CAP_READ_MARKER, TRUE);
 	if (!conn->use_tls && (conn->starttls || !conn->disallow_starttls)) {
 		irc_cap_toggle(server, CAP_STARTTLS, TRUE);
 	}

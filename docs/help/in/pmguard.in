@@ -1,0 +1,34 @@
+%9Syntax:%9
+
+    PMGUARD [status | list | allow <nick> | block <nick> | clear]
+
+%9Description:%9
+
+    Quarantines unsolicited private messages (and private /ME actions)
+    from unknown users into a dedicated window with a hilight so you
+    never miss blocked messages.
+
+    Messages from users with an open query window, users on the allow
+    list, or (when pmguard_allow_shared_channel is ON) users who share a
+    channel with you pass through normally.
+
+%9Settings:%9
+
+    pmguard_enabled = OFF
+        Enable private message quarantine.
+    pmguard_window = pmguard
+        Name of the window where quarantined messages are printed.
+    pmguard_allow_shared_channel = ON
+        Allow PMs from users who share at least one channel with you.
+
+%9Examples:%9
+
+    /SET pmguard_enabled ON
+    /PMGUARD list
+    /PMGUARD allow alice
+    /PMGUARD block alice
+    /PMGUARD clear
+
+%9See also:%9
+
+    IGNORE, MENTIONS, QUERY

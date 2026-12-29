@@ -1,0 +1,30 @@
+%9Syntax:%9
+
+    CHATHISTORY [<target>] [<limit>]
+
+%9Description:%9
+
+    Requests recent message history from an IRCv3 server or bouncer that
+    supports the draft/chathistory capability (CHATHISTORY LATEST).
+
+    When <target> is omitted, requests history for the active channel or
+    query. <limit> defaults to 50 (clamped to 1..500).
+
+    Replayed messages arrive inside a chathistory batch and do not
+    trigger false window activity or hilights.
+
+%9Settings:%9
+
+    ircv3_markread = ON
+        Send MARKREAD timestamps when switching away from a channel or
+        query on servers that support draft/read-marker.
+
+%9Examples:%9
+
+    /CHATHISTORY
+    /CHATHISTORY 100
+    /CHATHISTORY #shellter 50
+
+%9See also:%9
+
+    SERVER, SET
