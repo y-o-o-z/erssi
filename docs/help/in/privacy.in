@@ -1,0 +1,28 @@
+%9Syntax:%9
+
+    PRIVACY [on | off | toggle]
+
+%9Description:%9
+
+    Masks the chat area of the terminal with a blank privacy screen
+    without disconnecting from IRC or detaching tmux. Run /PRIVACY OFF
+    (or /PRIVACY) to restore the view immediately.
+
+%9Settings:%9
+
+    nicklist_sort = rank
+        Right sidepanel nicklist order: rank (default) or activity
+        (recent speakers first).
+    nicklist_activity_timeout = 1800
+        Seconds a nick stays promoted at the top when nicklist_sort is
+        set to activity.
+
+%9Examples:%9
+
+    /PRIVACY ON
+    /PRIVACY OFF
+    /SET nicklist_sort activity
+
+%9See also:%9
+
+    REDRAW, CLEAR

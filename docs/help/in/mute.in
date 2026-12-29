@@ -1,0 +1,23 @@
+%9Syntax:%9
+
+    MUTE [<target|refnum>] [<duration>]
+    MUTE LIST
+    UNMUTE [<target|refnum> | ALL]
+
+%9Description:%9
+
+    Temporarily silences window activity and hilights for a channel,
+    query or window number. Duration accepts s, m, h, d (default 30m)
+    or forever/0 until /UNMUTE.
+
+%9Examples:%9
+
+    /MUTE 30m
+    /MUTE #noisy 2h
+    /MUTE LIST
+    /UNMUTE #noisy
+    /UNMUTE ALL
+
+%9See also:%9
+
+    IGNORE, WINDOW

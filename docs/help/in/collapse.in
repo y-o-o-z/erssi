@@ -1,0 +1,20 @@
+%9Syntax:%9
+
+    COLLAPSE [<network_tag>]
+    EXPAND [<network_tag> | ALL]
+
+%9Description:%9
+
+    Collapses or expands a network's channels and queries in the left
+    sidepanel, keeping the network status window (marked [+]) and the
+    currently active window visible.
+
+%9Examples:%9
+
+    /COLLAPSE IRCnet
+    /EXPAND IRCnet
+    /EXPAND ALL
+
+%9See also:%9
+
+    FIND, WINDOW

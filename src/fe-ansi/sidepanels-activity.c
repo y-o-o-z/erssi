@@ -107,6 +107,26 @@ void handle_new_activity(WINDOW_REC *window, int data_level)
 	}
 }
 
+#include <irssi/src/core/commands.h>
+#include <irssi/src/fe-common/core/printtext.h>
+#include <irssi/src/fe-ansi/sidepanels-render.h>
+
+/* Lowercase server tag -> GINT_TO_POINTER(1) for collapsed networks */
+static GHashTable *collapsed_networks = NULL;
+
+static gboolean is_network_collapsed(const char *tag)
+{
+	char *low;
+	gboolean res;
+
+	if (collapsed_networks == NULL || tag == NULL || *tag == '\0')
+		return FALSE;
+	low = g_ascii_strdown(tag, -1);
+	res = g_hash_table_contains(collapsed_networks, low);
+	g_free(low);
+	return res;
+}
+
 GSList *build_sorted_window_list(void)
 {
 	GSList *w, *sort_list = NULL;
@@ -187,6 +207,23 @@ GSList *build_sorted_window_list(void)
 				/* Unnamed orphan */
 				sort_rec->sort_group = 5;
 				sort_rec->sort_key = g_strdup_printf("window%d", win->refnum);
+			}
+		}
+
+		/* Hide channels/queries of a collapsed network (keep server status
+		 * window and the currently active window visible) */
+		if (sort_rec->server != NULL && sort_rec->server->tag != NULL &&
+		    is_network_collapsed(sort_rec->server->tag)) {
+			if ((sort_rec->sort_group == 2 || sort_rec->sort_group == 3) &&
+			    win != active_win) {
+				g_free(sort_rec->sort_key);
+				g_free(sort_rec);
+				continue;
+			}
+			if (sort_rec->sort_group == 1) {
+				char *marked = g_strdup_printf("%s [+]", sort_rec->sort_key);
+				g_free(sort_rec->sort_key);
+				sort_rec->sort_key = marked;
 			}
 		}
 
@@ -365,13 +402,82 @@ void sig_print_text(TEXT_DEST_REC *dest, const char *msg)
 	}
 }
 
+/* SYNTAX: COLLAPSE [<network_tag>] */
+static void cmd_collapse(const char *data, SERVER_REC *server, WI_ITEM_REC *item)
+{
+	const char *tag = NULL;
+	char *low;
+
+	(void) item;
+	if (data != NULL && *data != '\0')
+		tag = data;
+	else if (server != NULL && server->tag != NULL)
+		tag = server->tag;
+	else if (active_win != NULL && active_win->servertag != NULL)
+		tag = active_win->servertag;
+
+	if (tag == NULL || *tag == '\0') {
+		printtext(NULL, NULL, MSGLEVEL_CLIENTERROR, "collapse: specify a network tag");
+		return;
+	}
+	low = g_ascii_strdown(tag, -1);
+	g_strstrip(low);
+	g_hash_table_replace(collapsed_networks, low, GINT_TO_POINTER(1));
+	sidepanels_invalidate_caches();
+	redraw_left_panels_only("collapse");
+	printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "collapse: collapsed %s", tag);
+}
+
+/* SYNTAX: EXPAND [<network_tag> | ALL] */
+static void cmd_expand(const char *data, SERVER_REC *server, WI_ITEM_REC *item)
+{
+	const char *tag = NULL;
+	char *low;
+
+	(void) item;
+	if (data != NULL && g_ascii_strcasecmp(data, "all") == 0) {
+		g_hash_table_remove_all(collapsed_networks);
+		sidepanels_invalidate_caches();
+		redraw_left_panels_only("expand");
+		printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "expand: expanded all networks");
+		return;
+	}
+	if (data != NULL && *data != '\0')
+		tag = data;
+	else if (server != NULL && server->tag != NULL)
+		tag = server->tag;
+	else if (active_win != NULL && active_win->servertag != NULL)
+		tag = active_win->servertag;
+
+	if (tag == NULL || *tag == '\0') {
+		printtext(NULL, NULL, MSGLEVEL_CLIENTERROR, "expand: specify a network tag or ALL");
+		return;
+	}
+	low = g_ascii_strdown(tag, -1);
+	g_strstrip(low);
+	g_hash_table_remove(collapsed_networks, low);
+	g_free(low);
+	sidepanels_invalidate_caches();
+	redraw_left_panels_only("expand");
+	printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "expand: expanded %s", tag);
+}
+
 void sidepanels_activity_init(void)
 {
 	window_priorities = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL, g_free);
+	collapsed_networks = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+	command_bind("collapse", NULL, (SIGNAL_FUNC) cmd_collapse);
+	command_bind("expand", NULL, (SIGNAL_FUNC) cmd_expand);
 }
 
 void sidepanels_activity_deinit(void)
 {
+	command_unbind("expand", (SIGNAL_FUNC) cmd_expand);
+	command_unbind("collapse", (SIGNAL_FUNC) cmd_collapse);
+	if (collapsed_networks != NULL) {
+		g_hash_table_destroy(collapsed_networks);
+		collapsed_networks = NULL;
+	}
 	if (window_priorities) {
 		g_hash_table_destroy(window_priorities);
 		window_priorities = NULL;

@@ -357,6 +357,8 @@ static TermLinkList *view_line_links(TEXT_BUFFER_VIEW_REC *view, LINE_REC *line,
 	return cache->links;
 }
 
+static gboolean privacy_mode = FALSE;
+
 static int view_line_draw(TEXT_BUFFER_VIEW_REC *view, LINE_REC *line,
 			  int subline, int ypos, int max)
 {
@@ -372,6 +374,23 @@ static int view_line_draw(TEXT_BUFFER_VIEW_REC *view, LINE_REC *line,
 
 	if (view->dirty) /* don't bother drawing anything - redraw is coming */
 		return 0;
+
+	if (privacy_mode) {
+		int mid = view->height / 2;
+		term_move(view->window, 0, ypos);
+		term_set_color(view->window, ATTR_RESET);
+		term_window_clrtoeol(view->window, ypos);
+		if (ypos == mid && view->width >= 20) {
+			static const char banner[] = "[ PRIVACY MODE - /privacy off to unlock ]";
+			int blen = (int) sizeof(banner) - 1;
+			int pad = view->width > blen ? (view->width - blen) / 2 : 0;
+			term_move(view->window, pad, ypos);
+			term_set_color(view->window, ATTR_BOLD);
+			term_addstr(view->window, banner);
+			term_set_color(view->window, ATTR_RESET);
+		}
+		return 1;
+	}
 
 	cache = textbuffer_view_get_line_cache(view, line);
 	if (subline >= cache->count)
@@ -1568,14 +1587,38 @@ static void cmd_memstat(const char *data, SERVER_REC *server, WI_ITEM_REC *item)
 	g_string_free(mod_names, TRUE);
 }
 
+/* SYNTAX: PRIVACY [on | off | toggle] */
+static void cmd_privacy(const char *data, SERVER_REC *server, WI_ITEM_REC *item)
+{
+	(void) server;
+	(void) item;
+
+	if (data == NULL || *data == '\0' || g_ascii_strcasecmp(data, "toggle") == 0) {
+		privacy_mode = !privacy_mode;
+	} else if (g_ascii_strcasecmp(data, "on") == 0) {
+		privacy_mode = TRUE;
+	} else if (g_ascii_strcasecmp(data, "off") == 0) {
+		privacy_mode = FALSE;
+	} else {
+		printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "Usage: /PRIVACY [on | off | toggle]");
+		return;
+	}
+
+	signal_emit("gui redraw", 0);
+	if (!privacy_mode)
+		printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "privacy: unlocked");
+}
+
 void textbuffer_view_init(void)
 {
 	linecache_tag = g_timeout_add(LINE_CACHE_CHECK_TIME, (GSourceFunc) sig_check_linecache, NULL);
 	command_bind("memstat", NULL, (SIGNAL_FUNC) cmd_memstat);
+	command_bind("privacy", NULL, (SIGNAL_FUNC) cmd_privacy);
 }
 
 void textbuffer_view_deinit(void)
 {
+	command_unbind("privacy", (SIGNAL_FUNC) cmd_privacy);
 	command_unbind("memstat", (SIGNAL_FUNC) cmd_memstat);
 	g_source_remove(linecache_tag);
 }

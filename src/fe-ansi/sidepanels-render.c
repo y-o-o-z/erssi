@@ -647,6 +647,91 @@ void draw_left_contents(SP_MAINWIN_CTX *ctx)
 
 /* Nick comparison function for case-insensitive sorting - moved to activity module */
 
+/* Per-channel recent speaker tracking for nicklist_sort = activity */
+static GHashTable *nick_activity_by_chan = NULL;
+
+typedef struct {
+	const char *nick_prefix;
+	GHashTable *activity_map;
+	gint64 cutoff_us;
+} NICK_SORT_CTX;
+
+static void record_nick_spoke(SERVER_REC *server, const char *target, const char *nick)
+{
+	CHANNEL_REC *ch;
+	GHashTable *map;
+	char *low;
+	gint64 *ts;
+
+	if (nick_activity_by_chan == NULL || server == NULL || target == NULL || nick == NULL ||
+	    *nick == '\0')
+		return;
+	ch = channel_find(server, target);
+	if (ch == NULL)
+		return;
+	map = g_hash_table_lookup(nick_activity_by_chan, ch);
+	if (map == NULL) {
+		map = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
+		g_hash_table_insert(nick_activity_by_chan, ch, map);
+	}
+	low = g_ascii_strdown(nick, -1);
+	ts = g_new(gint64, 1);
+	*ts = g_get_monotonic_time();
+	g_hash_table_replace(map, low, ts);
+}
+
+static void sig_nick_act_public(SERVER_REC *server, const char *msg, const char *nick,
+                                const char *address, const char *target)
+{
+	(void) msg;
+	(void) address;
+	record_nick_spoke(server, target, nick);
+}
+
+static void sig_nick_act_action(SERVER_REC *server, const char *msg, const char *nick,
+                                const char *address, const char *target)
+{
+	(void) msg;
+	(void) address;
+	record_nick_spoke(server, target, nick);
+}
+
+static void sig_nick_act_channel_destroyed(CHANNEL_REC *ch)
+{
+	if (nick_activity_by_chan != NULL && ch != NULL)
+		g_hash_table_remove(nick_activity_by_chan, ch);
+}
+
+static gint64 nick_recent_ts(GHashTable *map, const char *nick, gint64 cutoff_us)
+{
+	char *low;
+	gint64 *ts;
+	gint64 val = 0;
+
+	if (map == NULL || nick == NULL)
+		return 0;
+	low = g_ascii_strdown(nick, -1);
+	ts = g_hash_table_lookup(map, low);
+	if (ts != NULL && *ts >= cutoff_us)
+		val = *ts;
+	g_free(low);
+	return val;
+}
+
+static int nick_display_compare_activity(gconstpointer a, gconstpointer b, gpointer user_data)
+{
+	const NICK_REC *na = a;
+	const NICK_REC *nb = b;
+	const NICK_SORT_CTX *ctx = user_data;
+	gint64 ta, tb;
+
+	ta = nick_recent_ts(ctx->activity_map, na != NULL ? na->nick : NULL, ctx->cutoff_us);
+	tb = nick_recent_ts(ctx->activity_map, nb != NULL ? nb->nick : NULL, ctx->cutoff_us);
+	if (ta != tb)
+		return ta > tb ? -1 : 1;
+	return nicklist_compare((NICK_REC *) na, (NICK_REC *) nb, ctx->nick_prefix);
+}
+
 /* Wrapper for nicklist_compare to work with g_slist_sort_with_data */
 static gint nick_display_compare_with_server(gconstpointer a, gconstpointer b, gpointer user_data)
 {
@@ -917,9 +1002,22 @@ static int draw_right_band(SP_MAINWIN_CTX *ctx, SP_RIGHT_BAND *band, int width)
 			nick_prefix = "~&@%+"; /* fallback for servers without PREFIX */
 
 		/* Sort all nicks in-place (nicklist_getnicks already returns a new GSList) */
-		sorted_nicks = g_slist_sort_with_data(nicks,
-		                                      (GCompareDataFunc) nick_display_compare_with_server,
-		                                      (gpointer) nick_prefix);
+		if (settings_get_choice("nicklist_sort") == 1 && nick_activity_by_chan != NULL) {
+			NICK_SORT_CTX sctx;
+			int timeout_s = settings_get_int("nicklist_activity_timeout");
+			if (timeout_s < 0)
+				timeout_s = 0;
+			sctx.nick_prefix = nick_prefix;
+			sctx.activity_map = g_hash_table_lookup(nick_activity_by_chan, ch);
+			sctx.cutoff_us =
+			    g_get_monotonic_time() - (gint64) timeout_s * G_USEC_PER_SEC;
+			sorted_nicks = g_slist_sort_with_data(
+			    nicks, (GCompareDataFunc) nick_display_compare_activity, &sctx);
+		} else {
+			sorted_nicks = g_slist_sort_with_data(
+			    nicks, (GCompareDataFunc) nick_display_compare_with_server,
+			    (gpointer) nick_prefix);
+		}
 
 		/* Count total nicks and clamp scroll offset */
 		total_items = g_slist_length(sorted_nicks);
@@ -1234,10 +1332,24 @@ void sidepanels_render_init(void)
 {
 	redraw_pending = FALSE;
 	redraw_timer_tag = -1;
+	settings_add_choice("lookandfeel", "nicklist_sort", 0, "rank;activity");
+	settings_add_int("lookandfeel", "nicklist_activity_timeout", 1800);
+	nick_activity_by_chan = g_hash_table_new_full(g_direct_hash, g_direct_equal, NULL,
+	                                              (GDestroyNotify) g_hash_table_destroy);
+	signal_add("message public", (SIGNAL_FUNC) sig_nick_act_public);
+	signal_add("message irc action", (SIGNAL_FUNC) sig_nick_act_action);
+	signal_add("channel destroyed", (SIGNAL_FUNC) sig_nick_act_channel_destroyed);
 }
 
 void sidepanels_render_deinit(void)
 {
+	signal_remove("message public", (SIGNAL_FUNC) sig_nick_act_public);
+	signal_remove("message irc action", (SIGNAL_FUNC) sig_nick_act_action);
+	signal_remove("channel destroyed", (SIGNAL_FUNC) sig_nick_act_channel_destroyed);
+	if (nick_activity_by_chan != NULL) {
+		g_hash_table_destroy(nick_activity_by_chan);
+		nick_activity_by_chan = NULL;
+	}
 	if (redraw_timer_tag != -1) {
 		g_source_remove(redraw_timer_tag);
 		redraw_timer_tag = -1;

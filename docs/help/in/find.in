@@ -1,0 +1,18 @@
+%9Syntax:%9
+
+    FIND <fragment | refnum>
+
+%9Description:%9
+
+    Quickly jumps to a window matching a channel name, nick, network
+    tag (e.g. IRCnet/#shellter), partial fragment, or window number.
+
+%9Examples:%9
+
+    /FIND shell
+    /FIND IRCnet/#shellter
+    /FIND 13
+
+%9See also:%9
+
+    WINDOW, COLLAPSE

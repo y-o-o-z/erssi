@@ -1,12 +1,13 @@
 %9Syntax:%9
 
-    PMGUARD [status | list | allow <nick> | block <nick> | clear]
+    PMGUARD [status | list | allow <nick> | block <nick> | ctcp <off|limit|strict|block> | clear]
 
 %9Description:%9
 
     Quarantines unsolicited private messages (and private /ME actions)
     from unknown users into a dedicated window with a hilight so you
-    never miss blocked messages.
+    never miss blocked messages. Also optionally enforces a CTCP policy
+    (off, limit, strict, block) while allowing /ME ACTION messages.
 
     Messages from users with an open query window, users on the allow
     list, or (when pmguard_allow_shared_channel is ON) users who share a
@@ -20,6 +21,9 @@
         Name of the window where quarantined messages are printed.
     pmguard_allow_shared_channel = ON
         Allow PMs from users who share at least one channel with you.
+    pmguard_ctcp = off
+        CTCP policy: off, limit (3 per 30s), strict (unknown users),
+        or block (all non-ACTION user CTCPs).
 
 %9Examples:%9
 
