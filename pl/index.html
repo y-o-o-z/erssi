@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>erssi Shellter Edition</title>
-<meta name="description" content="Nowoczesne irssi, dostrojone do IRCnetu. Instalacja bez roota z podpisanego wydania: gotowe binarki dla Debiana 12 i 13, Ubuntu 24.04 oraz FreeBSD 14 i 15, gdzie indziej budowa ze źródeł. Wydanie 2026.12.5.">
+<meta name="description" content="Nowoczesne irssi, dostrojone do IRCnetu. Instalacja bez roota z podpisanego wydania: gotowe binarki dla Debiana 12 i 13, Ubuntu 24.04 oraz FreeBSD 14 i 15, gdzie indziej budowa ze źródeł. Wydanie 2026.12.9.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pl_PL">
-<meta property="og:title" content="erssi Shellter Edition 2026.12.5">
+<meta property="og:title" content="erssi Shellter Edition 2026.12.9">
 <meta property="og:description" content="Nowoczesne irssi, dostrojone do IRCnetu. Podpisane wydania, bez roota, jedna linia instalacji.">
 <meta property="og:image" content="https://erssi.shellter.me/images/shellter-dark-1400.png">
 <meta property="og:image:width" content="1400">
@@ -226,23 +226,23 @@ erssi --update</pre>
           <pre id="verify-line" tabindex="0">git -c gpg.program=false -c gpg.openpgp.program=false \
     -c gpg.x509.program=false -c gpg.format=ssh \
     -c gpg.ssh.allowedSignersFile=utils/allowed_signers \
-    verify-tag shellter-v2026.12.5</pre>
+    verify-tag shellter-v2026.12.9</pre>
           <button class="copy" type="button" data-copy="verify-line"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-label>Kopiuj</span></button>
         </div>
         <p>Uruchom to w klonie repozytorium; gpg jest wyłączony, żeby liczył się tylko klucz SSH. Musi zgłosić poprawny podpis z odciskiem podanym obok. Porównaj go z takim, który masz z innego źródła, na przykład pytając na #shellter.</p>
         <p>Części, które rozmawiają z siecią, są przeglądane, fuzzowane i testowane pod sanitizerami. <a href="https://github.com/y-o-o-z/erssi/blob/main/docs/shellter/security.md">Co jest chronione, a co nie</a> (po angielsku).</p>
       </div>
-      <div class="release" aria-label="Wydanie 2026.12.5">
-        <header><b>shellter-v2026.12.5</b><span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>podpisany</span></header>
+      <div class="release" aria-label="Wydanie 2026.12.9">
+        <header><b>shellter-v2026.12.9</b><span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>podpisany</span></header>
         <dl>
-          <div><dt>Commit</dt><dd>c79397f3d</dd></div>
+          <div><dt>Commit</dt><dd>41c9eb1e8</dd></div>
           <div><dt>Klucz wydań</dt><dd>ED25519 SHA256:hF7dvX7vdTfqEsC9LHeujMoHf4NhWdqeBCvN6jXEDAw</dd></div>
           <div><dt>SHA256SUMS.sig</dt><dd><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>poprawny podpis, przestrzeń nazw erssi-release</dd></div>
-          <div><dt>debian12-amd64</dt><dd title="9e8b117bebd8ef52c85e4f4a784407fee4aee1c0c5a384aaf1b4def341fc333e">sha256 9e8b117b…341fc333e</dd></div>
-          <div><dt>debian13-amd64</dt><dd title="faba35ee92269ed29ea5e47f749f2769c642595b68782cf97059002c74c09ef5">sha256 faba35ee…c74c09ef5</dd></div>
-          <div><dt>ubuntu24-amd64</dt><dd title="f928bfbfc0360b2e864f956d43470b568bcba3fe0ad21d179f830d3bea0247d2">sha256 f928bfbf…bea0247d2</dd></div>
-          <div><dt>freebsd14-amd64</dt><dd title="44e429bf648c8da8d2e00ca74ee89d4e4b39c75660ca320da5f883f5318dc72c">sha256 44e429bf…5318dc72c</dd></div>
-          <div><dt>freebsd15-amd64</dt><dd title="9204c9ab6bc343081b64b783cb4f39c5b9a5b1049a64a1ce11a8050dcee11206">sha256 9204c9ab…dcee11206</dd></div>
+          <div><dt>debian12-amd64</dt><dd title="a65f11d32120f26e5033db24e518fc605ef3f012839aa518df22cd85189d6382">sha256 a65f11d3…5189d6382</dd></div>
+          <div><dt>debian13-amd64</dt><dd title="8e7ad20167eeebaab76490db56a46fb837e55e8fdc56c400700b5dc993ef5882">sha256 8e7ad201…993ef5882</dd></div>
+          <div><dt>ubuntu24-amd64</dt><dd title="6aa4a59c8492294a1eac69737f2714386f2a55504ce71976309138d854f02b85">sha256 6aa4a59c…854f02b85</dd></div>
+          <div><dt>freebsd14-amd64</dt><dd title="4ef22395334b550956905009152e9090c2a680097c1d4886716a69f9975b0555">sha256 4ef22395…9975b0555</dd></div>
+          <div><dt>freebsd15-amd64</dt><dd title="957ee3c7ab92e7951b5db5f4a7d25d799da09e00c67df9db001226ca3d13c930">sha256 957ee3c7…a3d13c930</dd></div>
           <div><dt>CI</dt><dd><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>6 z 6: build, shellcheck, installer, e2e-live, sanitizers, fuzz</dd></div>
         </dl>
       </div>
@@ -252,19 +252,19 @@ erssi --update</pre>
   <section class="section" id="new" aria-labelledby="h-new">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="h-new">Nowości w 2026.12.5</h2>
-        <p>Wydane 18 grudnia 2026. Wydanie zero-Perl UX, kontroli pamięci, diagnostyki instalatora i utwardzania: natywny element statusbara <code>chanusers</code> w C, limity scrollbacku dla <code>Notices</code> i globalny limit RAM, śledzenie IRCv3 <code>BATCH</code>, <code>shellter-install.sh --doctor</code>, timeouty pobierania z fallbackiem <code>wget</code> oraz poprawka wycieku w <code>image-preview</code>.</p>
+        <h2 id="h-new">Nowości w 2026.12.9</h2>
+        <p>Wydane 28 grudnia 2026. Wydanie skupione na UX, bezpieczeństwie, kompresji WebSocket i regresjach wydajności: prywatne <code>NOTICE</code> zostają domyślnie wyłącznie w <code>Notices</code>, paczki historii IRCv3 <code>BATCH</code> nie wywołują fałszywych powiadomień, <code>fe-web</code> obsługuje <code>permessage-deflate</code>, dekoder <code>image-preview</code> działa w sandboxie Capsicum/Landlock, CI sprawdza RSS i netsplit 500 nicków, a instalator podzielono na moduły.</p>
       </div>
       <ul class="changes">
-        <li><span class="tag">nowość</span><p><b>Natywny element statusbara <code>chanusers</code> w C.</b> Wyświetla <code>nicks łącznie (@opy +voice reszta)</code> dla aktywnego kanału bez potrzeby skryptów Perla.</p></li>
-        <li><span class="tag">nowość</span><p><b>Limity pamięci scrollbacku.</b> <code>scrollback_notices_lines</code> (domyślnie <code>500</code>) ogranicza okno <code>Notices</code>, a opcjonalny <code>scrollback_max_mb</code> narzuca globalny limit pamięci scrollbacku na wszystkie okna.</p></li>
-        <li><span class="tag">nowość</span><p><b>Tryb <code>shellter-install.sh --doctor</code>.</b> Diagnostyka read-only zainstalowanego erssi: binarka, <code>MANIFEST</code>, biblioteki <code>ldd</code>, <code>PATH</code>, osierocone katalogi i uprawnienia <code>~/.erssi</code>.</p></li>
-        <li><span class="tag">nowość</span><p><b>Śledzenie IRCv3 <code>BATCH</code> per serwer.</b> Z limitem 64 aktywnych sesji (anti-DoS) i automatycznym czyszczeniem przy rozłączeniu.</p></li>
-        <li><span class="tag">ulepszenie</span><p><b>Instalator i narzędzia wydaniowe.</b> Timeouty w <code>curl</code> i <code>fetch</code>, fallback do <code>wget</code>, pomocnik <code>release.sh finalize</code> oraz izolacja FD/<code>stdin</code> w chrootach <code>mmdebstrap</code>.</p></li>
-        <li><span class="tag">poprawka</span><p><b>Wyciek pamięci w <code>image-preview</code>.</b> Zwalnianie <code>GMatchInfo</code> również gdy regex <code>content</code> nie pasuje (naprawa LeakSanitizera w <code>image-preview-parse</code>).</p></li>
+        <li><span class="tag">nowość</span><p><b><code>mentions_notices</code> (domyślnie <code>OFF</code>).</b> Prywatne <code>NOTICE</code> trafiają wyłącznie do okna <code>Notices</code> i nie zaśmiecają <code>Mentions</code> (dla chętnych: <code>/set mentions_notices ON</code>).</p></li>
+        <li><span class="tag">ulepszenie</span><p><b>IRCv3 <code>BATCH</code> dla historii rozmów.</b> Wiadomości odtwarzane z <code>chathistory</code>, <code>znc.in/playback</code> i <code>soju.im/playback</code> nie wywołują fałszywej aktywności okien, hilightów ani wpisów w <code>Mentions</code>.</p></li>
+        <li><span class="tag">nowość</span><p><b>Kompresja WebSocket <code>permessage-deflate</code> w <code>fe-web</code>.</b> Bezstanowy RFC 7692 (<code>server_no_context_takeover; client_no_context_takeover</code>) oszczędza transfer na słabych łączach przy zerowym narzucie RAM per klient i bez kompresji ramek szyfrowanych (ochrona CRIME/BREACH).</p></li>
+        <li><span class="tag">bezpieczeństwo</span><p><b>Sandboxing dekodera <code>image-preview</code>.</b> Dekodowanie niezaufanych obrazów (<code>stb_image</code>) odbywa się w izolowanym procesie potomnym ograniczonym przez Capsicum (FreeBSD) lub Landlock + <code>rlimit</code> (Linux) z ponowną walidacją wymiarów po stronie rodzica.</p></li>
+        <li><span class="tag">nowość</span><p><b>Test regresji RSS i netsplitu w CI.</b> <code>live perf_rss</code> pilnuje zużycia RAM na biegu jałowym oraz przetwarza burst 500 nicków (1500 zdarzeń JOIN/QUIT/JOIN) w ułamku sekundy.</p></li>
+        <li><span class="tag">ulepszenie</span><p><b>Modułowa architektura instalatora.</b> <code>shellter-install.sh</code> utrzymywany jako 8 przejrzystych modułów w <code>utils/installer/</code> i składany bajt-do-bajtu przez <code>utils/build-installer.sh --check</code> w CI.</p></li>
       </ul>
       <div class="after-list">
-        <a class="btn" href="https://github.com/y-o-o-z/erssi/releases/tag/shellter-v2026.12.5">Informacje o wydaniu</a>
+        <a class="btn" href="https://github.com/y-o-o-z/erssi/releases/tag/shellter-v2026.12.9">Informacje o wydaniu</a>
         <a class="btn" href="https://github.com/y-o-o-z/erssi/blob/main/NEWS">Wszystkie zmiany od 2026.10.0</a>
       </div>
     </div>
@@ -329,7 +329,7 @@ erssi --update</pre>
       </div>
     </div>
     <div class="legal">
-      <span>erssi Shellter Edition 2026.12.5 · GPL-2.0-or-later</span>
+      <span>erssi Shellter Edition 2026.12.9 · GPL-2.0-or-later</span>
       <span><a href="../" hreflang="en" lang="en">English</a> · <a href="./" aria-current="page">Polski</a></span>
     </div>
   </div>
