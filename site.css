@@ -100,8 +100,10 @@ p { margin: 0; }
 
 /* ── top bar ────────────────────────────────────────────────────── */
 .bar {
-  position: sticky; top: 0; z-index: 20; background: var(--bg);
-  border-bottom: 1px solid transparent; transition: border-color 0.2s;
+  position: sticky; top: 0; z-index: 20;
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid transparent; transition: border-color 0.2s, background-color 0.2s;
 }
 .bar.scrolled { border-bottom-color: var(--border); }
 .bar .wrap { display: flex; align-items: center; gap: 28px; height: 68px; }
@@ -118,7 +120,23 @@ p { margin: 0; }
 .bar .btn { height: 38px; padding: 0 14px; font-size: 0.875rem; }
 
 /* ── hero ───────────────────────────────────────────────────────── */
-.hero { padding: clamp(56px, 9vw, 112px) 0 clamp(40px, 6vw, 64px); text-align: center; }
+.hero {
+  position: relative;
+  padding: clamp(52px, 8vw, 104px) 0 clamp(40px, 6vw, 64px); text-align: center;
+  background: radial-gradient(680px 300px at 50% 0%, color-mix(in srgb, var(--amber) 9%, transparent), transparent 72%);
+}
+.release-pill {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px;
+  padding: 6px 14px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border-2);
+  font: 500 0.8125rem/1.2 var(--mono); color: var(--muted);
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+}
+.release-pill:hover { border-color: var(--amber); color: var(--text); background: var(--surface-2); }
+.release-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; }
+.release-pill b { color: var(--amber-text); font-weight: 600; }
+.release-pill .icon { width: 15px; height: 15px; color: var(--faint); }
+.release-pill:hover .icon { color: var(--amber-text); }
 .hero h1 {
   font-size: clamp(2.5rem, 6vw, 4.25rem); line-height: 1.04; letter-spacing: -0.035em; font-weight: 700;
   max-width: 15ch; margin: 0 auto 22px;
@@ -130,7 +148,10 @@ p { margin: 0; }
   display: flex; align-items: center; gap: 12px; max-width: 960px; margin: 0 auto 22px; text-align: left;
   background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--r);
   padding: 8px 8px 8px 18px;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -18px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.15s;
 }
+.cmd:hover, .cmd:focus-within { border-color: color-mix(in srgb, var(--amber) 55%, var(--border-2)); }
 .cmd pre {
   margin: 0; flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: thin;
   font: 400 0.875rem/1.5 var(--mono); color: var(--text); padding: 8px 0;
@@ -154,6 +175,7 @@ p { margin: 0; }
 .shot { padding: 0 var(--gutter); margin: 0 auto clamp(8px, 2vw, 24px); max-width: calc(1280px + 2 * var(--gutter)); }
 .window {
   border: 1px solid var(--border-2); border-radius: var(--r); overflow: hidden; background: var(--bg);
+  box-shadow: 0 24px 64px -24px rgba(0, 0, 0, 0.65), 0 0 0 1px color-mix(in srgb, var(--amber) 12%, transparent);
   animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both 0.1s;
 }
 @keyframes rise { from { transform: translateY(18px); } to { transform: none; } }
@@ -180,7 +202,9 @@ p { margin: 0; }
 .tile {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
   padding: 26px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+  transition: border-color 0.18s, background-color 0.18s;
 }
+.tile:hover { border-color: var(--border-2); }
 .tile h3 { font-size: 1.1875rem; letter-spacing: -0.015em; }
 .tile p { color: var(--muted); font-size: 0.9875rem; line-height: 1.6; }
 .tile.wide { grid-column: span 2; }
@@ -249,6 +273,10 @@ p { margin: 0; }
 .changes .tag {
   align-self: start; justify-self: start; font: 500 0.75rem/1 var(--mono); color: var(--amber-text);
   background: var(--amber-wash); border-radius: 999px; padding: 6px 10px; white-space: nowrap;
+}
+.changes .tag.tag-sec {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 14%, transparent);
 }
 .changes p { color: var(--muted); font-size: 0.9875rem; }
 .changes p b { color: var(--text); font-weight: 600; }

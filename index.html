@@ -68,6 +68,7 @@
 <main id="content">
   <section class="hero">
     <div class="wrap">
+      <a class="release-pill" href="#new"><span class="dot" aria-hidden="true"></span><b>2026.12.9</b><span>Capsicum/Landlock sandbox &amp; WebSocket deflate</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <h1>The modern irssi, tuned for <em>IRCnet</em>.</h1>
       <p class="sub">erssi Shellter Edition keeps your nick, gathers your mentions, encrypts what you ask it to and updates itself from signed releases. No root needed.</p>
       <div class="cmd">
@@ -131,7 +132,7 @@
         </article>
         <article class="tile">
           <h3><svg class="icon" aria-hidden="true"><use href="#i-at"/></svg>Mentions in one place</h3>
-          <p>Private messages, notices from people and hilights in one window and a log, with a desktop notification through the terminal, also inside tmux.</p>
+          <p>Private messages and channel hilights in one window and a log (while private <code>NOTICE</code>s stay in <code>Notices</code> by default), with terminal notifications, also inside tmux.</p>
         </article>
         <article class="tile wide">
           <h3><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg>One column for every line</h3>
@@ -258,7 +259,7 @@ erssi --update</pre>
         <li><span class="tag">added</span><p><b><code>mentions_notices</code> (default <code>OFF</code>).</b> Private <code>NOTICE</code>s stay in the <code>Notices</code> window instead of duplicating into <code>Mentions</code> (opt back in with <code>/set mentions_notices ON</code>).</p></li>
         <li><span class="tag">improved</span><p><b>IRCv3 playback <code>BATCH</code> UX.</b> Messages replayed inside <code>chathistory</code>, <code>znc.in/playback</code> and <code>soju.im/playback</code> batches no longer trigger false window activity, hilights or duplicate <code>Mentions</code>.</p></li>
         <li><span class="tag">added</span><p><b><code>fe-web</code> WebSocket <code>permessage-deflate</code>.</b> Stateless RFC 7692 compression (<code>server_no_context_takeover; client_no_context_takeover</code>) cuts bandwidth on mobile/slow links with zero per-client sliding-window RAM and CRIME/BREACH-safe handling of encrypted frames.</p></li>
-        <li><span class="tag">security</span><p><b>Sandboxed <code>image-preview</code> decoder.</b> Untrusted images are decoded in a short-lived forked worker confined with Capsicum on FreeBSD and Landlock + <code>rlimit</code>s on Linux, with strict dimension re-validation in the parent process.</p></li>
+        <li><span class="tag tag-sec">security</span><p><b>Sandboxed <code>image-preview</code> decoder.</b> Untrusted images are decoded in a short-lived forked worker confined with Capsicum on FreeBSD and Landlock + <code>rlimit</code>s on Linux, with strict dimension re-validation in the parent process.</p></li>
         <li><span class="tag">added</span><p><b>Automated RSS &amp; netsplit CI benchmark.</b> <code>live perf_rss</code> verifies idle RSS and processes a 500-nick netsplit/netjoin burst (1,500 events) in sub-second time on every build.</p></li>
         <li><span class="tag">improved</span><p><b>Modular installer architecture.</b> <code>shellter-install.sh</code> is now maintained as 8 focused modules under <code>utils/installer/</code> and assembled byte-for-byte with <code>utils/build-installer.sh --check</code> in CI.</p></li>
       </ul>
