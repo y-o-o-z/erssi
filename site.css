@@ -71,7 +71,7 @@ p a, li a, .link {
 p a:hover, li a:hover, .link:hover { text-decoration-color: var(--amber); }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
 img { max-width: 100%; }
-code, pre, .mono { font-family: var(--mono); font-variant-ligatures: none; }
+code, pre, .mono { font-family: var(--mono); font-variant-ligatures: none; font-synthesis-weight: none; }
 code { font-size: 0.875em; background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; padding: 0.08em 0.36em; }
 h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
 p { margin: 0; }
@@ -126,15 +126,16 @@ p { margin: 0; }
   background: radial-gradient(680px 300px at 50% 0%, color-mix(in srgb, var(--amber) 9%, transparent), transparent 72%);
 }
 .release-pill {
-  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px;
+  display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px;
+  max-width: 100%; margin-bottom: 22px;
   padding: 6px 14px; border-radius: 999px;
   background: var(--surface); border: 1px solid var(--border-2);
-  font: 500 0.8125rem/1.2 var(--mono); color: var(--muted);
+  font: 500 0.8125rem/1.3 var(--mono); color: var(--muted); font-synthesis-weight: none;
   transition: border-color 0.15s, color 0.15s, background-color 0.15s;
 }
 .release-pill:hover { border-color: var(--amber); color: var(--text); background: var(--surface-2); }
 .release-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; }
-.release-pill b { color: var(--amber-text); font-weight: 600; }
+.release-pill b { color: var(--amber-text); font-weight: 500; }
 .release-pill .icon { width: 15px; height: 15px; color: var(--faint); }
 .release-pill:hover .icon { color: var(--amber-text); }
 .hero h1 {
@@ -386,7 +387,7 @@ footer { border-top: 1px solid var(--border); padding: 56px 0 40px; color: var(-
 .gstep h2 { font-size: clamp(1.5rem, 2.6vw, 1.875rem); letter-spacing: -0.025em; display: flex; align-items: baseline; gap: 14px; }
 .gstep h2::before {
   content: counter(g); flex: none; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
-  background: var(--amber); color: var(--amber-ink); font: 600 0.9375rem/1 var(--mono); transform: translateY(-3px);
+  background: var(--amber); color: var(--amber-ink); font: 500 0.9375rem/1 var(--mono); transform: translateY(-3px);
 }
 .gstep-note { counter-increment: none; }
 .gstep-note h2::before { display: none; }
