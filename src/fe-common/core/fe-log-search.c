@@ -42,7 +42,19 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <string.h>
+#include <sys/resource.h>
 #include <sys/types.h>
+
+#ifdef __linux__
+#include <sys/prctl.h>
+#include <sys/syscall.h>
+#if defined(__has_include)
+#if __has_include(<linux/landlock.h>)
+#include <linux/landlock.h>
+#define HAVE_SEARCH_LANDLOCK 1
+#endif
+#endif
+#endif
 #include <unistd.h>
 #if !GLIB_CHECK_VERSION(2, 80, 0) && defined(__linux__)
 #	include <sys/syscall.h>
@@ -202,6 +214,59 @@ static int child_detach(int fd)
 	return fd;
 }
 
+static void sandbox_search_child(const char *log_dir)
+{
+	struct rlimit rl;
+
+#ifdef __linux__
+	(void) prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0);
+#ifdef HAVE_SEARCH_LANDLOCK
+	if (log_dir != NULL && *log_dir != '\0') {
+		struct landlock_ruleset_attr attr;
+		int ruleset_fd, dir_fd;
+
+		memset(&attr, 0, sizeof(attr));
+		attr.handled_access_fs =
+		    LANDLOCK_ACCESS_FS_EXECUTE | LANDLOCK_ACCESS_FS_WRITE_FILE |
+		    LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_READ_DIR |
+		    LANDLOCK_ACCESS_FS_REMOVE_DIR | LANDLOCK_ACCESS_FS_REMOVE_FILE |
+		    LANDLOCK_ACCESS_FS_MAKE_CHAR | LANDLOCK_ACCESS_FS_MAKE_DIR |
+		    LANDLOCK_ACCESS_FS_MAKE_REG | LANDLOCK_ACCESS_FS_MAKE_SOCK |
+		    LANDLOCK_ACCESS_FS_MAKE_FIFO | LANDLOCK_ACCESS_FS_MAKE_BLOCK |
+		    LANDLOCK_ACCESS_FS_MAKE_SYM;
+		ruleset_fd = (int) syscall(SYS_landlock_create_ruleset, &attr, sizeof(attr), 0);
+		if (ruleset_fd >= 0) {
+			dir_fd = open(log_dir, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+			if (dir_fd >= 0) {
+				struct landlock_path_beneath_attr rule;
+
+				memset(&rule, 0, sizeof(rule));
+				rule.allowed_access =
+				    LANDLOCK_ACCESS_FS_READ_FILE | LANDLOCK_ACCESS_FS_READ_DIR;
+				rule.parent_fd = dir_fd;
+				if (syscall(SYS_landlock_add_rule, ruleset_fd,
+				            LANDLOCK_RULE_PATH_BENEATH, &rule, 0) == 0) {
+					(void) syscall(SYS_landlock_restrict_self, ruleset_fd, 0);
+				}
+				close(dir_fd);
+			}
+			close(ruleset_fd);
+		}
+	}
+#endif
+#else
+	(void) log_dir;
+#endif
+
+	rl.rlim_cur = SEARCH_TIMEOUT + 5;
+	rl.rlim_max = SEARCH_TIMEOUT + 5;
+	(void) setrlimit(RLIMIT_CPU, &rl);
+
+	rl.rlim_cur = 0;
+	rl.rlim_max = 0;
+	(void) setrlimit(RLIMIT_FSIZE, &rl);
+}
+
 /* Searches the files of GLOB and writes the hits (oldest first) and the
    summary into FD. Never returns. Files are searched one at a time, with what
    is left of the hit and byte budgets: the same result as one log_search_run()
@@ -219,11 +284,12 @@ static void G_GNUC_NORETURN search_child(int fd, const char *glob, Regex *re, in
 	/* first, before any GLib call that could block or spin */
 	alarm(SEARCH_TIMEOUT);
 	fd = child_detach(fd);
+	base = glob_base(glob);
+	sandbox_search_child(base);
 
 	memset(&total, 0, sizeof(total));
 	files = log_search_files(glob, SEARCH_MAX_FILES, &truncated);
 	total.file_limit = truncated;
-	base = glob_base(glob);
 	per_file = g_ptr_array_new();
 
 	for (i = 0; i < (int)files->len && hits < max_hits; i++) {

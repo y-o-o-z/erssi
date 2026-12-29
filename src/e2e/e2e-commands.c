@@ -1716,12 +1716,42 @@ out:
 	e2e_json_free(kr);
 }
 
+/* Order-independent 6-digit Short Authentication String (SAS) derived from
+ * both 16-hex fingerprints so Alice and Bob see the exact same code. */
+static void format_sas_code(const char *fp_a, const char *fp_b, char out[8])
+{
+	GChecksum *cs;
+	guint8 digest[32];
+	gsize dlen = sizeof(digest);
+	const char *lo, *hi;
+	guint32 val;
+
+	lo = g_ascii_strcasecmp(fp_a, fp_b) <= 0 ? fp_a : fp_b;
+	hi = lo == fp_a ? fp_b : fp_a;
+
+	cs = g_checksum_new(G_CHECKSUM_SHA256);
+	g_checksum_update(cs, (const guchar *) "erssi-sas-v1", 12);
+	g_checksum_update(cs, (const guchar *) ":", 1);
+	g_checksum_update(cs, (const guchar *) lo, strlen(lo));
+	g_checksum_update(cs, (const guchar *) ":", 1);
+	g_checksum_update(cs, (const guchar *) hi, strlen(hi));
+	g_checksum_get_digest(cs, digest, &dlen);
+	g_checksum_free(cs);
+
+	val = (((guint32) digest[0] << 24) | ((guint32) digest[1] << 16) |
+	       ((guint32) digest[2] << 8) | (guint32) digest[3]) %
+	      1000000U;
+	g_snprintf(out, 8, "%03u-%03u", val / 1000U, val % 1000U);
+}
+
 /* SYNTAX: E2E VERIFY <nick> */
 static void cmd_verify(WI_ITEM_REC *item, const char *nick)
 {
 	E2E_JSON *kr, *row;
 	E2E_IDENTITY id;
 	char *handle, *ctx, *own;
+	const char *them_fp;
+	char sas[8];
 
 	if (nick == NULL) {
 		e2e_print_item(item, "usage: /e2e verify <nick>");
@@ -1743,9 +1773,17 @@ static void cmd_verify(WI_ITEM_REC *item, const char *nick)
 	}
 	if (!e2e_ensure_identity(kr, &id))
 		goto out;
+	them_fp = str_or(e2e_json_get_string(row, "fp"), "");
 	e2e_print_item(item, "Fingerprint Verification");
 	e2e_print_item(item, "  You  ( local): %.16s", id.fp_hex);
-	e2e_print_item(item, "  Them (%s): %.16s", nick, str_or(e2e_json_get_string(row, "fp"), ""));
+	e2e_print_item(item, "  Them (%s): %.16s", nick, them_fp);
+	if (*them_fp != '\0') {
+		char you16[17], them16[17];
+		g_strlcpy(you16, id.fp_hex, sizeof(you16));
+		g_strlcpy(them16, them_fp, sizeof(them16));
+		format_sas_code(you16, them16, sas);
+		e2e_print_item(item, "  SAS  (compare): %s", sas);
+	}
 	e2e_identity_wipe(&id);
 out:
 	g_free(handle);

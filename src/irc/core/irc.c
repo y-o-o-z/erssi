@@ -610,13 +610,11 @@ static void sig_batch_server_disconnected(SERVER_REC *server)
 static void event_batch(IRC_SERVER_REC *server, const char *data)
 {
 	char *params, *ref, *type;
-	void *free_arg;
 
 	g_return_if_fail(server != NULL);
 	g_return_if_fail(data != NULL);
 
 	params = event_get_params(data, 2 | PARAM_FLAG_GETREST, &ref, &type);
-	free_arg = params;
 	if (ref != NULL && ref[0] == '+' && ref[1] != '\0') {
 		const char *btype = type != NULL ? type : "";
 		if (server_batches != NULL) {
@@ -637,22 +635,20 @@ static void event_batch(IRC_SERVER_REC *server, const char *data)
 		}
 		signal_emit("irc batch end", 2, server, ref + 1);
 	}
-	cmd_params_free(free_arg);
+	g_free(params);
 }
 
 static void event_markread(IRC_SERVER_REC *server, const char *data)
 {
 	char *params, *target, *ts;
-	void *free_arg;
 
 	g_return_if_fail(server != NULL);
 	g_return_if_fail(data != NULL);
 
 	params = event_get_params(data, 2, &target, &ts);
-	free_arg = params;
 	if (target != NULL && *target != '\0')
 		signal_emit("irc markread", 3, server, target, ts != NULL ? ts : "");
-	cmd_params_free(free_arg);
+	g_free(params);
 }
 
 /* SYNTAX: CHATHISTORY [<target>] [<limit>] */

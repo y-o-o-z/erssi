@@ -1,0 +1,4 @@
+:srv BATCH +ch1 chathistory #shellter
+@batch=ch1;time=2026-12-29T12:00:00.000Z :bob!u@h PRIVMSG #shellter :replayed msg
+:srv BATCH -ch1
+:srv MARKREAD #shellter timestamp=2026-12-29T12:01:00.000Z

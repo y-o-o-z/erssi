@@ -21,6 +21,9 @@
 #define	G_LOG_DOMAIN "TextBuffer"
 
 #include "module.h"
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 #include <irssi/src/core/misc.h>
 #include <irssi/src/fe-common/core/formats.h>
 #include <irssi/src/core/utf8.h>
@@ -212,9 +215,11 @@ void textbuffer_remove(TEXT_BUFFER_REC *buffer, LINE_REC *line)
 void textbuffer_remove_all_lines(TEXT_BUFFER_REC *buffer)
 {
         LINE_REC *line;
+        int old_count;
 
 	g_return_if_fail(buffer != NULL);
 
+	old_count = buffer->lines_count;
 	while (buffer->first_line != NULL) {
 		line = buffer->first_line->next;
 		textbuffer_line_info_free1(&buffer->first_line->info);
@@ -227,6 +232,10 @@ void textbuffer_remove_all_lines(TEXT_BUFFER_REC *buffer)
 	g_string_truncate(buffer->cur_text, 0);
 
 	buffer->last_eol = TRUE;
+#ifdef __GLIBC__
+	if (old_count >= 512)
+		malloc_trim(0);
+#endif
 }
 
 void textbuffer_line2text(TEXT_BUFFER_REC *buffer, LINE_REC *line, int coloring, GString *str)
