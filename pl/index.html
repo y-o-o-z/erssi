@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>erssi Shellter Edition</title>
-<meta name="description" content="Nowoczesne irssi, dostrojone do IRCnetu. Instalacja bez roota z podpisanego wydania: gotowe binarki dla Debiana 12 i 13, Ubuntu 24.04 oraz FreeBSD 14 i 15, gdzie indziej budowa ze źródeł. Wydanie 2026.12.10.">
+<meta name="description" content="Nowoczesne irssi, dostrojone do IRCnetu. Instalacja bez roota z podpisanego wydania: gotowe binarki dla Debiana 12 i 13, Ubuntu 24.04 oraz FreeBSD 14 i 15, gdzie indziej budowa ze źródeł. Wydanie 2026.12.11.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pl_PL">
-<meta property="og:title" content="erssi Shellter Edition 2026.12.10">
+<meta property="og:title" content="erssi Shellter Edition 2026.12.11">
 <meta property="og:description" content="Nowoczesne irssi, dostrojone do IRCnetu. Podpisane wydania, bez roota, jedna linia instalacji.">
 <meta property="og:image" content="https://erssi.shellter.me/images/shellter-dark-1400.png">
 <meta property="og:image:width" content="1400">
@@ -70,7 +70,7 @@
 <main id="content">
   <section class="hero">
     <div class="wrap">
-      <a class="release-pill" href="#new"><span class="dot" aria-hidden="true"></span><b>2026.12.10</b><span>IRCv3 chathistory, natywny pmguard, /mute, /find i /privacy</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="release-pill" href="#new"><span class="dot" aria-hidden="true"></span><b>2026.12.11</b><span>Klikalne [-]/[+] zwijanie sieci, IRCv3 i natywny pmguard</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <h1>Nowoczesne irssi, dostrojone do <em>IRCnetu</em>.</h1>
       <p class="sub">erssi Shellter Edition pilnuje Twojego nicka, zbiera wzmianki, szyfruje to, co zechcesz, i aktualizuje się z podpisanych wydań. Bez roota.</p>
       <div class="cmd">
@@ -228,23 +228,23 @@ erssi --update</pre>
           <pre id="verify-line" tabindex="0">git -c gpg.program=false -c gpg.openpgp.program=false \
     -c gpg.x509.program=false -c gpg.format=ssh \
     -c gpg.ssh.allowedSignersFile=utils/allowed_signers \
-    verify-tag shellter-v2026.12.10</pre>
+    verify-tag shellter-v2026.12.11</pre>
           <button class="copy" type="button" data-copy="verify-line"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-label>Kopiuj</span></button>
         </div>
         <p>Uruchom to w klonie repozytorium; gpg jest wyłączony, żeby liczył się tylko klucz SSH. Musi zgłosić poprawny podpis z odciskiem podanym obok. Porównaj go z takim, który masz z innego źródła, na przykład pytając na #shellter.</p>
         <p>Części, które rozmawiają z siecią, są przeglądane, fuzzowane i testowane pod sanitizerami. <a href="https://github.com/y-o-o-z/erssi/blob/main/docs/shellter/security.md">Co jest chronione, a co nie</a> (po angielsku).</p>
       </div>
-      <div class="release" aria-label="Wydanie 2026.12.10">
-        <header><b>shellter-v2026.12.10</b><span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>podpisany</span></header>
+      <div class="release" aria-label="Wydanie 2026.12.11">
+        <header><b>shellter-v2026.12.11</b><span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>podpisany</span></header>
         <dl>
-          <div><dt>Commit</dt><dd>9e1d90db4</dd></div>
+          <div><dt>Commit</dt><dd>06739ce1b</dd></div>
           <div><dt>Klucz wydań</dt><dd>ED25519 SHA256:hF7dvX7vdTfqEsC9LHeujMoHf4NhWdqeBCvN6jXEDAw</dd></div>
           <div><dt>SHA256SUMS.sig</dt><dd><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>poprawny podpis, przestrzeń nazw erssi-release</dd></div>
-          <div><dt>debian12-amd64</dt><dd title="62198f00e2d656e5a0182e0338c5910b87c70913c89204a192e1dd4e26efae63">sha256 62198f00…e26efae63</dd></div>
-          <div><dt>debian13-amd64</dt><dd title="24cf24dbb256307e2e7a4c8e052eedd0ff9f3591c9b1dff110de041becb40597">sha256 24cf24db…becb40597</dd></div>
-          <div><dt>ubuntu24-amd64</dt><dd title="0de8f39d20b5e3399ad74f3c19493028d95e9887fbefad90696b7a78f832c91d">sha256 0de8f39d…8f832c91d</dd></div>
-          <div><dt>freebsd14-amd64</dt><dd title="0c71ebc3d1438976b417d8c5d797a37d0b4870c3737ee193b263943d6849c5f7">sha256 0c71ebc3…d6849c5f7</dd></div>
-          <div><dt>freebsd15-amd64</dt><dd title="f09b279f490c2c721717d32edd5c3cc990ed0aea3ee7573d7928ab3fe5795743">sha256 f09b279f…fe5795743</dd></div>
+          <div><dt>debian12-amd64</dt><dd title="1fd511a6a781f110a353fe8c78a845f5b478e45c60394bc760f3563f5d5d8d6b">sha256 1fd511a6…f5d5d8d6b</dd></div>
+          <div><dt>debian13-amd64</dt><dd title="32f46334f1d2c55cdb0b58c4633b147328de43f1ded830d3046ca853b07b0a2f">sha256 32f46334…3b07b0a2f</dd></div>
+          <div><dt>ubuntu24-amd64</dt><dd title="c2022e8138a546bbe86af4c47b7bf30d15eb3b077c3ac15d58c1ef99fc087535">sha256 c2022e81…9fc087535</dd></div>
+          <div><dt>freebsd14-amd64</dt><dd title="699f923e338646afb66c2fdcd29c0373c85c275f54a4b0de90a05d1ad59edaee">sha256 699f923e…ad59edaee</dd></div>
+          <div><dt>freebsd15-amd64</dt><dd title="acbbecab107b2dbb55cd15c07484fdf377b5182b99c5ccd202ab8c4dfe0bccf2">sha256 acbbecab…dfe0bccf2</dd></div>
           <div><dt>CI</dt><dd><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>6 z 6: build, shellcheck, installer, e2e-live, sanitizers, fuzz</dd></div>
         </dl>
       </div>
@@ -254,19 +254,19 @@ erssi --update</pre>
   <section class="section" id="new" aria-labelledby="h-new">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="h-new">Nowości w 2026.12.10</h2>
-        <p>Wydane 29 grudnia 2026. Duże wydanie zero-Perl UX, IRCv3 i bezpieczeństwa: <code>/CHATHISTORY</code> i automatyczne <code>MARKREAD</code>, natywny <code>pmguard</code> w C z polityką CTCP, lokalne <code>/URLS</code>, czasowe <code>/MUTE</code>, szybkie <code>/FIND</code>, zwijanie sieci w panelu, sortowanie nicklisty po aktywności, tryb <code>/PRIVACY</code>, sandboxing Landlock dla <code>/SEARCH</code>, 6-cyfrowe kody SAS w RPE2E oraz poprawka błędu pamięci w <code>BATCH</code>/<code>MARKREAD</code>.</p>
+        <h2 id="h-new">Nowości w 2026.12.11</h2>
+        <p>Wydane 30 grudnia 2026. Ostatnie wydanie w 2026 roku — dodaje klikalne przyciski <code>[-]/[+]</code> do zwijania sieci w lewym panelu z podświetlaniem aktywności i hilightów na zwiniętym nagłówku sieci, razem z funkcjami z 2026.12.10: IRCv3 <code>chathistory</code> i <code>MARKREAD</code>, natywnym <code>pmguard</code> + CTCP, <code>/MUTE</code>, <code>/FIND</code>, <code>/URLS</code>, <code>/PRIVACY</code>, sandboxem <code>/SEARCH</code> oraz kodami SAS w RPE2E.</p>
       </div>
       <ul class="changes">
-        <li><span class="tag">nowość</span><p><b>IRCv3 <code>chathistory</code> i <code>MARKREAD</code>.</b> Negocjacja <code>draft/chathistory</code> (<code>/CHATHISTORY</code>) oraz <code>draft/read-marker</code> (automatyczne <code>MARKREAD</code> przy zmianie okna, <code>ircv3_markread</code>).</p></li>
-        <li><span class="tag">nowość</span><p><b>Natywny <code>pmguard</code> w C + polityka CTCP.</b> Opcjonalna kwarantanna PM-ów (<code>pmguard_enabled</code>) z podświetleniem okna, przepuszczaniem wspólnych kanałów i <code>pmguard_ctcp</code> (<code>off|limit|strict|block</code>).</p></li>
-        <li><span class="tag">nowość</span><p><b>Szybka nawigacja i wygoda.</b> Czasowe <code>/MUTE</code>/<code>/UNMUTE</code>, szybki skok <code>/FIND</code>, lokalny kolektor <code>/URLS</code>, zwijanie sieci (<code>/COLLAPSE</code>/<code>/EXPAND</code>), <code>nicklist_sort activity</code> oraz ekran prywatności <code>/PRIVACY</code>.</p></li>
-        <li><span class="tag tag-sec">bezpieczeństwo</span><p><b>Sandboxing <code>/SEARCH</code> i kody SAS w RPE2E.</b> Proces potomny <code>/SEARCH</code> ma dostęp Landlock wyłącznie do odczytu katalogu logów (+ <code>rlimit</code>), a <code>/e2e verify</code> wyświetla symetryczny 6-cyfrowy kod SAS (<code>XXX-XXX</code>).</p></li>
-        <li><span class="tag">ulepszenie</span><p><b>Pamięć i narzędzia wydaniowe.</b> <code>malloc_trim(0)</code> na glibc po czyszczeniu dużych scrollbacków, nowe seedy fuzzingowe dla <code>permessage-deflate</code> i <code>BATCH</code>/<code>MARKREAD</code> oraz skrypt <code>utils/publish-site.sh</code>.</p></li>
-        <li><span class="tag">poprawka</span><p><b>Błąd pamięci w IRCv3 <code>BATCH</code>/<code>MARKREAD</code>.</b> Wykryty przez nowy seed ASan: zwalnianie wyniku <code>event_get_params()</code> przez <code>g_free()</code> zamiast <code>cmd_params_free()</code>.</p></li>
+        <li><span class="tag">nowość</span><p><b>Klikalne <code>[-]/[+]</code> zwijanie sieci.</b> Przy każdej sieci w lewym panelu z kanałami lub query pojawia się przycisk <code>[-]</code>/<code>[+]</code> — klik zwija/rozwija sieć bez wychodzenia z aktywnego okna, a klik w nazwę sieci przełącza na jej okno statusowe.</p></li>
+        <li><span class="tag">ulepszenie</span><p><b>Podświetlanie zwiniętej sieci.</b> Aktywność i hilighty ze schowanych kanałów podświetlają nagłówek zwiniętej sieci <code>[+]</code>, więc żaden mention nie umknie uwadze.</p></li>
+        <li><span class="tag">nowość</span><p><b>IRCv3 <code>chathistory</code> i <code>MARKREAD</code>.</b> Negocjacja <code>draft/chathistory</code> (<code>/CHATHISTORY</code>) oraz <code>draft/read-marker</code> (automatyczne <code>MARKREAD</code> przy zmianie okna).</p></li>
+        <li><span class="tag">nowość</span><p><b>Natywny <code>pmguard</code> w C + polityka CTCP.</b> Opcjonalna kwarantanna PM-ów (<code>pmguard_enabled</code>) z podświetleniem okna i <code>pmguard_ctcp</code> (<code>off|limit|strict|block</code>).</p></li>
+        <li><span class="tag">nowość</span><p><b>Szybka nawigacja i wygoda.</b> Czasowe <code>/MUTE</code>/<code>/UNMUTE</code>, szybkie <code>/FIND</code>, lokalne <code>/URLS</code>, sortowanie nicklisty po aktywności (<code>nicklist_sort activity</code>) oraz ekran prywatności <code>/PRIVACY</code>.</p></li>
+        <li><span class="tag tag-sec">bezpieczeństwo</span><p><b>Sandboxing <code>/SEARCH</code> i kody SAS w RPE2E.</b> Izolacja Landlock (tylko odczyt katalogu logów + <code>rlimit</code>) dla <code>/SEARCH</code> i symetryczne 6-cyfrowe kody SAS (<code>XXX-XXX</code>) w <code>/e2e verify</code>.</p></li>
       </ul>
       <div class="after-list">
-        <a class="btn" href="https://github.com/y-o-o-z/erssi/releases/tag/shellter-v2026.12.10">Informacje o wydaniu</a>
+        <a class="btn" href="https://github.com/y-o-o-z/erssi/releases/tag/shellter-v2026.12.11">Informacje o wydaniu</a>
         <a class="btn" href="https://github.com/y-o-o-z/erssi/blob/main/NEWS">Wszystkie zmiany od 2026.10.0</a>
       </div>
     </div>
@@ -331,7 +331,7 @@ erssi --update</pre>
       </div>
     </div>
     <div class="legal">
-      <span>erssi Shellter Edition 2026.12.10 · GPL-2.0-or-later</span>
+      <span>erssi Shellter Edition 2026.12.11 · GPL-2.0-or-later</span>
       <span><a href="../" hreflang="en" lang="en">English</a> · <a href="./" aria-current="page">Polski</a></span>
     </div>
   </div>
