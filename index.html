@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>erssi Shellter Edition</title>
-<meta name="description" content="The modern irssi, tuned for IRCnet. Install it without root from a signed release: ready-made for Debian 12 and 13, Ubuntu 24.04, FreeBSD 14 and 15, built from source elsewhere. Release 2026.12.9.">
+<meta name="description" content="The modern irssi, tuned for IRCnet. Install it without root from a signed release: ready-made for Debian 12 and 13, Ubuntu 24.04, FreeBSD 14 and 15, built from source elsewhere. Release 2026.12.10.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0d10" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
-<meta property="og:title" content="erssi Shellter Edition 2026.12.9">
+<meta property="og:title" content="erssi Shellter Edition 2026.12.10">
 <meta property="og:description" content="The modern irssi, tuned for IRCnet. Signed releases, no root, one install line.">
 <meta property="og:image" content="https://erssi.shellter.me/images/shellter-dark-1400.png">
 <meta property="og:image:width" content="1400">
@@ -69,7 +69,7 @@
 <main id="content">
   <section class="hero">
     <div class="wrap">
-      <a class="release-pill" href="#new"><span class="dot" aria-hidden="true"></span><b>2026.12.9</b><span>Capsicum/Landlock sandbox &amp; WebSocket deflate</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <a class="release-pill" href="#new"><span class="dot" aria-hidden="true"></span><b>2026.12.10</b><span>IRCv3 chathistory, native pmguard, /mute, /find &amp; /privacy</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <h1>The modern irssi, tuned for <em>IRCnet</em>.</h1>
       <p class="sub">erssi Shellter Edition keeps your nick, gathers your mentions, encrypts what you ask it to and updates itself from signed releases. No root needed.</p>
       <div class="cmd">
@@ -227,23 +227,23 @@ erssi --update</pre>
           <pre id="verify-line" tabindex="0">git -c gpg.program=false -c gpg.openpgp.program=false \
     -c gpg.x509.program=false -c gpg.format=ssh \
     -c gpg.ssh.allowedSignersFile=utils/allowed_signers \
-    verify-tag shellter-v2026.12.9</pre>
+    verify-tag shellter-v2026.12.10</pre>
           <button class="copy" type="button" data-copy="verify-line"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span data-label>Copy</span></button>
         </div>
         <p>Run it in a clone of the repository; gpg is switched off so that only the SSH key counts. It must report a good signature with the fingerprint on the right. Compare it with one you got another way, for example by asking on #shellter.</p>
         <p>The network-facing parts are reviewed, fuzzed and tested under sanitizers. <a href="https://github.com/y-o-o-z/erssi/blob/main/docs/shellter/security.md">What is protected and what is not</a>.</p>
       </div>
-      <div class="release" aria-label="Release 2026.12.9">
-        <header><b>shellter-v2026.12.9</b><span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>signed</span></header>
+      <div class="release" aria-label="Release 2026.12.10">
+        <header><b>shellter-v2026.12.10</b><span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>signed</span></header>
         <dl>
-          <div><dt>Commit</dt><dd>41c9eb1e8</dd></div>
+          <div><dt>Commit</dt><dd>9e1d90db4</dd></div>
           <div><dt>Release key</dt><dd>ED25519 SHA256:hF7dvX7vdTfqEsC9LHeujMoHf4NhWdqeBCvN6jXEDAw</dd></div>
           <div><dt>SHA256SUMS.sig</dt><dd><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>good signature, namespace erssi-release</dd></div>
-          <div><dt>debian12-amd64</dt><dd title="a65f11d32120f26e5033db24e518fc605ef3f012839aa518df22cd85189d6382">sha256 a65f11d3…5189d6382</dd></div>
-          <div><dt>debian13-amd64</dt><dd title="8e7ad20167eeebaab76490db56a46fb837e55e8fdc56c400700b5dc993ef5882">sha256 8e7ad201…993ef5882</dd></div>
-          <div><dt>ubuntu24-amd64</dt><dd title="6aa4a59c8492294a1eac69737f2714386f2a55504ce71976309138d854f02b85">sha256 6aa4a59c…854f02b85</dd></div>
-          <div><dt>freebsd14-amd64</dt><dd title="4ef22395334b550956905009152e9090c2a680097c1d4886716a69f9975b0555">sha256 4ef22395…9975b0555</dd></div>
-          <div><dt>freebsd15-amd64</dt><dd title="957ee3c7ab92e7951b5db5f4a7d25d799da09e00c67df9db001226ca3d13c930">sha256 957ee3c7…a3d13c930</dd></div>
+          <div><dt>debian12-amd64</dt><dd title="62198f00e2d656e5a0182e0338c5910b87c70913c89204a192e1dd4e26efae63">sha256 62198f00…e26efae63</dd></div>
+          <div><dt>debian13-amd64</dt><dd title="24cf24dbb256307e2e7a4c8e052eedd0ff9f3591c9b1dff110de041becb40597">sha256 24cf24db…becb40597</dd></div>
+          <div><dt>ubuntu24-amd64</dt><dd title="0de8f39d20b5e3399ad74f3c19493028d95e9887fbefad90696b7a78f832c91d">sha256 0de8f39d…8f832c91d</dd></div>
+          <div><dt>freebsd14-amd64</dt><dd title="0c71ebc3d1438976b417d8c5d797a37d0b4870c3737ee193b263943d6849c5f7">sha256 0c71ebc3…d6849c5f7</dd></div>
+          <div><dt>freebsd15-amd64</dt><dd title="f09b279f490c2c721717d32edd5c3cc990ed0aea3ee7573d7928ab3fe5795743">sha256 f09b279f…fe5795743</dd></div>
           <div><dt>CI</dt><dd><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>6 of 6: build, shellcheck, installer, e2e-live, sanitizers, fuzz</dd></div>
         </dl>
       </div>
@@ -253,19 +253,19 @@ erssi --update</pre>
   <section class="section" id="new" aria-labelledby="h-new">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="h-new">New in 2026.12.9</h2>
-        <p>Released on 28 December 2026. A UX, security, WebSocket compression and CI regression release: private <code>NOTICE</code>s stay out of <code>Mentions</code> by default, IRCv3 playback batches stop triggering false hilights, <code>fe-web</code> gains RFC 7692 <code>permessage-deflate</code>, <code>image-preview</code> sandboxes decoding with Capsicum/Landlock, CI enforces RSS and netsplit speed budgets, and <code>shellter-install.sh</code> is modularized.</p>
+        <h2 id="h-new">New in 2026.12.10</h2>
+        <p>Released on 29 December 2026. A major zero-Perl UX, IRCv3 and security release: <code>/CHATHISTORY</code> and automatic <code>MARKREAD</code>, native C <code>pmguard</code> with CTCP policy, local <code>/URLS</code>, timed <code>/MUTE</code>, fast <code>/FIND</code>, collapsible networks, activity-sorted nicklists, <code>/PRIVACY</code> boss-key mode, Landlock sandboxing for <code>/SEARCH</code>, 6-digit RPE2E SAS codes, and a heap-buffer-overflow fix in <code>BATCH</code>/<code>MARKREAD</code>.</p>
       </div>
       <ul class="changes">
-        <li><span class="tag">added</span><p><b><code>mentions_notices</code> (default <code>OFF</code>).</b> Private <code>NOTICE</code>s stay in the <code>Notices</code> window instead of duplicating into <code>Mentions</code> (opt back in with <code>/set mentions_notices ON</code>).</p></li>
-        <li><span class="tag">improved</span><p><b>IRCv3 playback <code>BATCH</code> UX.</b> Messages replayed inside <code>chathistory</code>, <code>znc.in/playback</code> and <code>soju.im/playback</code> batches no longer trigger false window activity, hilights or duplicate <code>Mentions</code>.</p></li>
-        <li><span class="tag">added</span><p><b><code>fe-web</code> WebSocket <code>permessage-deflate</code>.</b> Stateless RFC 7692 compression (<code>server_no_context_takeover; client_no_context_takeover</code>) cuts bandwidth on mobile/slow links with zero per-client sliding-window RAM and CRIME/BREACH-safe handling of encrypted frames.</p></li>
-        <li><span class="tag tag-sec">security</span><p><b>Sandboxed <code>image-preview</code> decoder.</b> Untrusted images are decoded in a short-lived forked worker confined with Capsicum on FreeBSD and Landlock + <code>rlimit</code>s on Linux, with strict dimension re-validation in the parent process.</p></li>
-        <li><span class="tag">added</span><p><b>Automated RSS &amp; netsplit CI benchmark.</b> <code>live perf_rss</code> verifies idle RSS and processes a 500-nick netsplit/netjoin burst (1,500 events) in sub-second time on every build.</p></li>
-        <li><span class="tag">improved</span><p><b>Modular installer architecture.</b> <code>shellter-install.sh</code> is now maintained as 8 focused modules under <code>utils/installer/</code> and assembled byte-for-byte with <code>utils/build-installer.sh --check</code> in CI.</p></li>
+        <li><span class="tag">added</span><p><b>IRCv3 <code>chathistory</code> &amp; <code>MARKREAD</code>.</b> Negotiates <code>draft/chathistory</code> (<code>/CHATHISTORY</code>) and <code>draft/read-marker</code> (automatic <code>MARKREAD</code> on window switch via <code>ircv3_markread</code>).</p></li>
+        <li><span class="tag">added</span><p><b>Native C <code>pmguard</code> + CTCP policy.</b> Optional PM quarantine (<code>pmguard_enabled</code>) with hilighted quarantine window, shared-channel bypass, and <code>pmguard_ctcp</code> (<code>off|limit|strict|block</code>).</p></li>
+        <li><span class="tag">added</span><p><b>Fast navigation &amp; focus tools.</b> Timed <code>/MUTE</code> &amp; <code>/UNMUTE</code>, fuzzy window jump <code>/FIND</code>, local <code>/URLS</code> collector, collapsible networks (<code>/COLLAPSE</code>/<code>/EXPAND</code>), <code>nicklist_sort activity</code>, and <code>/PRIVACY</code> boss-key screen.</p></li>
+        <li><span class="tag tag-sec">security</span><p><b>Sandboxed <code>/SEARCH</code> &amp; RPE2E SAS.</b> The <code>/SEARCH</code> child is confined to read-only Landlock access on the log directory (+ <code>rlimit</code>s), and <code>/e2e verify</code> now shows a symmetric 6-digit SAS code (<code>XXX-XXX</code>).</p></li>
+        <li><span class="tag">improved</span><p><b>Memory &amp; release tooling.</b> Calls <code>malloc_trim(0)</code> on glibc when clearing large scrollbacks, adds fuzz seeds for <code>permessage-deflate</code> and <code>BATCH</code>/<code>MARKREAD</code>, and ships <code>utils/publish-site.sh</code>.</p></li>
+        <li><span class="tag">fixed</span><p><b>IRCv3 <code>BATCH</code>/<code>MARKREAD</code> heap bug.</b> Caught by the new ASan fuzz seed: frees <code>event_get_params()</code> with <code>g_free()</code> instead of <code>cmd_params_free()</code>.</p></li>
       </ul>
       <div class="after-list">
-        <a class="btn" href="https://github.com/y-o-o-z/erssi/releases/tag/shellter-v2026.12.9">Release notes</a>
+        <a class="btn" href="https://github.com/y-o-o-z/erssi/releases/tag/shellter-v2026.12.10">Release notes</a>
         <a class="btn" href="https://github.com/y-o-o-z/erssi/blob/main/NEWS">Every change since 2026.10.0</a>
       </div>
     </div>
@@ -330,7 +330,7 @@ erssi --update</pre>
       </div>
     </div>
     <div class="legal">
-      <span>erssi Shellter Edition 2026.12.9 · GPL-2.0-or-later</span>
+      <span>erssi Shellter Edition 2026.12.10 · GPL-2.0-or-later</span>
       <span><a href="./" aria-current="page">English</a> · <a href="pl/" hreflang="pl" lang="pl">Polski</a></span>
     </div>
   </div>
