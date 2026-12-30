@@ -40,6 +40,10 @@ void handle_new_activity(WINDOW_REC *window, int data_level);
 /* Window list management */
 GSList *build_sorted_window_list(void);
 void free_sorted_window_list(GSList *list);
+gboolean sidepanels_network_is_collapsed(const char *tag);
+gboolean sidepanels_network_has_children(SERVER_REC *server);
+void sidepanels_network_toggle_collapse(const char *tag);
+int sidepanels_collapsed_network_priority(SERVER_REC *server);
 
 /* Priority state management */
 int get_window_current_priority(WINDOW_REC *win);

@@ -388,16 +388,22 @@ static int get_window_format(WINDOW_REC *win, WINDOW_SORT_REC *sort_rec,
 	if (win->refnum - 1 == selected_index) {
 		format = TXT_SIDEPANEL_ITEM_SELECTED;
 	} else if (sort_rec->sort_group == 0 || sort_rec->sort_group == 1) {
-		/* Notices and server status windows use header format unless selected */
-		if (activity >= DATA_LEVEL_HILIGHT) {
+		/* Notices and server status windows use header format unless selected.
+		 * For a collapsed network, propagate hidden channel/query priority. */
+		int hidden_prio = (sort_rec->sort_group == 1 && sort_rec->server != NULL)
+		                      ? sidepanels_collapsed_network_priority(sort_rec->server)
+		                      : 0;
+		if (activity >= DATA_LEVEL_HILIGHT || hidden_prio >= 4) {
 			/* Check if this is a nick mention (has hilight_color indicating
 			 * nick mention) */
-			if (win->hilight_color != NULL) {
+			if (win->hilight_color != NULL || hidden_prio >= 4) {
 				format = TXT_SIDEPANEL_ITEM_NICK_MENTION;
 			} else {
 				format = TXT_SIDEPANEL_ITEM_HIGHLIGHT;
 			}
-		} else if (activity > DATA_LEVEL_NONE) {
+		} else if (hidden_prio == 3) {
+			format = TXT_SIDEPANEL_ITEM_HIGHLIGHT;
+		} else if (activity > DATA_LEVEL_NONE || hidden_prio > 0) {
 			format = TXT_SIDEPANEL_ITEM_ACTIVITY;
 		} else {
 			format = TXT_SIDEPANEL_HEADER;
@@ -576,11 +582,30 @@ void draw_left_contents(SP_MAINWIN_CTX *ctx)
 		/* Calculate available width for channel name */
 		/* Format is "$0. $1" so we need space for: number + ". " (3 chars) + name */
 		refnum_width = string_width(refnum_str, -1);
-		name_max_width = MAX(1, width - refnum_width - 3);
+		if (sort_rec->sort_group == 1 && sort_rec->server != NULL &&
+		    sidepanels_network_has_children(sort_rec->server) && width >= 10) {
+			const char *badge =
+			    sidepanels_network_is_collapsed(sort_rec->server->tag) ? "[+]" : "[-]";
+			int avail = MAX(1, width - refnum_width - 3);
+			int label_max = MAX(1, avail - 4);
+			char *base_name = truncate_nick_for_sidepanel(
+			    display_name ? display_name : "window", label_max);
+			int base_w = string_width(base_name, -1);
+			int pad = avail - base_w - 3;
+			GString *buf = g_string_new(base_name);
 
-		/* Truncate display name if needed */
-		truncated_name = truncate_nick_for_sidepanel(
-			display_name ? display_name : "window", name_max_width);
+			if (pad < 1)
+				pad = 1;
+			while (pad-- > 0)
+				g_string_append_c(buf, ' ');
+			g_string_append(buf, badge);
+			truncated_name = g_string_free(buf, FALSE);
+			g_free(base_name);
+		} else {
+			name_max_width = MAX(1, width - refnum_width - 3);
+			truncated_name = truncate_nick_for_sidepanel(
+			    display_name ? display_name : "window", name_max_width);
+		}
 
 		/* Check if this line changed from cache */
 		line_changed = full_redraw ||

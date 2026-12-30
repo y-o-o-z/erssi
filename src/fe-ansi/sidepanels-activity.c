@@ -114,7 +114,7 @@ void handle_new_activity(WINDOW_REC *window, int data_level)
 /* Lowercase server tag -> GINT_TO_POINTER(1) for collapsed networks */
 static GHashTable *collapsed_networks = NULL;
 
-static gboolean is_network_collapsed(const char *tag)
+gboolean sidepanels_network_is_collapsed(const char *tag)
 {
 	char *low;
 	gboolean res;
@@ -125,6 +125,63 @@ static gboolean is_network_collapsed(const char *tag)
 	res = g_hash_table_contains(collapsed_networks, low);
 	g_free(low);
 	return res;
+}
+
+gboolean sidepanels_network_has_children(SERVER_REC *server)
+{
+	GSList *w;
+
+	if (server == NULL)
+		return FALSE;
+	for (w = windows; w != NULL; w = w->next) {
+		WINDOW_REC *win = w->data;
+		if (win->active != NULL && win->active->server == server &&
+		    (IS_CHANNEL(win->active) || IS_QUERY(win->active)))
+			return TRUE;
+	}
+	return FALSE;
+}
+
+void sidepanels_network_toggle_collapse(const char *tag)
+{
+	char *low;
+
+	if (collapsed_networks == NULL || tag == NULL || *tag == '\0')
+		return;
+	low = g_ascii_strdown(tag, -1);
+	g_strstrip(low);
+	if (g_hash_table_contains(collapsed_networks, low)) {
+		g_hash_table_remove(collapsed_networks, low);
+		g_free(low);
+	} else {
+		g_hash_table_replace(collapsed_networks, low, GINT_TO_POINTER(1));
+	}
+	sidepanels_invalidate_caches();
+	redraw_left_panels_only("collapse");
+}
+
+int sidepanels_collapsed_network_priority(SERVER_REC *server)
+{
+	GSList *w;
+	int best = 0;
+
+	if (server == NULL || server->tag == NULL ||
+	    !sidepanels_network_is_collapsed(server->tag))
+		return 0;
+
+	for (w = windows; w != NULL; w = w->next) {
+		WINDOW_REC *win = w->data;
+		int prio;
+
+		if (win == active_win || win->active == NULL || win->active->server != server)
+			continue;
+		if (!IS_CHANNEL(win->active) && !IS_QUERY(win->active))
+			continue;
+		prio = get_window_current_priority(win);
+		if (prio > best)
+			best = prio;
+	}
+	return best;
 }
 
 GSList *build_sorted_window_list(void)
@@ -213,17 +270,12 @@ GSList *build_sorted_window_list(void)
 		/* Hide channels/queries of a collapsed network (keep server status
 		 * window and the currently active window visible) */
 		if (sort_rec->server != NULL && sort_rec->server->tag != NULL &&
-		    is_network_collapsed(sort_rec->server->tag)) {
+		    sidepanels_network_is_collapsed(sort_rec->server->tag)) {
 			if ((sort_rec->sort_group == 2 || sort_rec->sort_group == 3) &&
 			    win != active_win) {
 				g_free(sort_rec->sort_key);
 				g_free(sort_rec);
 				continue;
-			}
-			if (sort_rec->sort_group == 1) {
-				char *marked = g_strdup_printf("%s [+]", sort_rec->sort_key);
-				g_free(sort_rec->sort_key);
-				sort_rec->sort_key = marked;
 			}
 		}
 

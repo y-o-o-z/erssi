@@ -409,6 +409,21 @@ static gboolean handle_click_at(int x, int y, int button)
 						WINDOW_SORT_REC *sort_rec = s->data;
 						WINDOW_REC *win = sort_rec->win;
 
+						/* Click on right-aligned [-] / [+] toggle button of a
+						 * network row collapses/expands its channels without
+						 * switching away from the active window */
+						if (button == 1 && sort_rec->sort_group == 1 &&
+						    sort_rec->server != NULL &&
+						    sort_rec->server->tag != NULL &&
+						    sidepanels_network_has_children(sort_rec->server) &&
+						    pw >= 10 && x >= px + pw - 5) {
+							sidepanels_network_toggle_collapse(
+							    sort_rec->server->tag);
+							irssi_set_dirty();
+							free_sorted_window_list(sort_list);
+							return TRUE;
+						}
+
 						/* Debug: Window switches via mouse - tracks click
 						 * navigation */
 						sp_logf(
