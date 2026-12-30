@@ -1,3 +1,19 @@
+shellter-v2026.12.11 2026-12-30	y-o-o-z <https://github.com/y-o-o-z/erssi>
+	erssi Shellter Edition 2026.12.11
+
+	A sidepanel UX polish release. It adds clickable [-]/[+] collapse
+	toggle buttons on every network row in the left sidepanel (with
+	activity and hilight priority propagation onto collapsed network
+	headers so mentions stay visible while a network is folded).
+
+	+ Added
+	  - Clickable [-]/[+] buttons right-aligned on every network row
+	    in the left sidepanel that has channels or queries (toggles
+	    collapse without leaving the active window; clicking the
+	    network name still switches to its status window)
+	  - Hidden channel/query activity and hilight priority propagation
+	    onto collapsed network headers
+
 shellter-v2026.12.10 2026-12-29	y-o-o-z <https://github.com/y-o-o-z/erssi>
 	erssi Shellter Edition 2026.12.10
 
