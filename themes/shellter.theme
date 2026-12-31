@@ -458,7 +458,7 @@ formats = {
     config_saved = "%Z3FB950✓%N Saved configuration to file $0";
     config_reloaded = "%Z3FB950✓%N Reloaded configuration";
     config_modified = "%ZFCD34D⚠%N Configuration file was modified since erssi was last started - do you want to overwrite the possible changes?";
-    glib_error = "%ZFF7B72✗%N {error $0} $1";
+    glib_error = "%ZFF7B72✗%N {error ($0) $1} $2";
     overwrite_config = "%ZFCD34D⚠%N Overwrite config (y/N)?";
 
     set_title = "%ZF59E0B⟫%N [{hilight $0}]";
