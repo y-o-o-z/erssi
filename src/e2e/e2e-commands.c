@@ -1717,17 +1717,20 @@ out:
 }
 
 /* Order-independent 6-digit Short Authentication String (SAS) derived from
- * both 16-hex fingerprints so Alice and Bob see the exact same code. */
+ * both 16-hex fingerprints (lowercased) so Alice and Bob see the exact same code. */
 static void format_sas_code(const char *fp_a, const char *fp_b, char out[8])
 {
 	GChecksum *cs;
 	guint8 digest[32];
 	gsize dlen = sizeof(digest);
+	char *a_low, *b_low;
 	const char *lo, *hi;
 	guint32 val;
 
-	lo = g_ascii_strcasecmp(fp_a, fp_b) <= 0 ? fp_a : fp_b;
-	hi = lo == fp_a ? fp_b : fp_a;
+	a_low = g_ascii_strdown(fp_a, -1);
+	b_low = g_ascii_strdown(fp_b, -1);
+	lo = strcmp(a_low, b_low) <= 0 ? a_low : b_low;
+	hi = lo == a_low ? b_low : a_low;
 
 	cs = g_checksum_new(G_CHECKSUM_SHA256);
 	g_checksum_update(cs, (const guchar *) "erssi-sas-v1", 12);
@@ -1737,6 +1740,8 @@ static void format_sas_code(const char *fp_a, const char *fp_b, char out[8])
 	g_checksum_update(cs, (const guchar *) hi, strlen(hi));
 	g_checksum_get_digest(cs, digest, &dlen);
 	g_checksum_free(cs);
+	g_free(a_low);
+	g_free(b_low);
 
 	val = (((guint32) digest[0] << 24) | ((guint32) digest[1] << 16) |
 	       ((guint32) digest[2] << 8) | (guint32) digest[3]) %

@@ -687,6 +687,7 @@ static void record_nick_spoke(SERVER_REC *server, const char *target, const char
 	GHashTable *map;
 	char *low;
 	gint64 *ts;
+	gint64 now;
 
 	if (nick_activity_by_chan == NULL || server == NULL || target == NULL || nick == NULL ||
 	    *nick == '\0')
@@ -699,9 +700,25 @@ static void record_nick_spoke(SERVER_REC *server, const char *target, const char
 		map = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
 		g_hash_table_insert(nick_activity_by_chan, ch, map);
 	}
+	now = g_get_monotonic_time();
+	/* Bound per-channel table size on long-running channels by pruning expired entries */
+	if (g_hash_table_size(map) > 256) {
+		int timeout_s = settings_get_int("nicklist_activity_timeout");
+		gint64 cutoff = now - (gint64) (timeout_s > 0 ? timeout_s : 0) * G_USEC_PER_SEC;
+		GHashTableIter iter;
+		gpointer k, v;
+
+		g_hash_table_iter_init(&iter, map);
+		while (g_hash_table_iter_next(&iter, &k, &v)) {
+			if (*(gint64 *) v < cutoff)
+				g_hash_table_iter_remove(&iter);
+		}
+		if (g_hash_table_size(map) > 512)
+			g_hash_table_remove_all(map);
+	}
 	low = g_ascii_strdown(nick, -1);
 	ts = g_new(gint64, 1);
-	*ts = g_get_monotonic_time();
+	*ts = now;
 	g_hash_table_replace(map, low, ts);
 }
 

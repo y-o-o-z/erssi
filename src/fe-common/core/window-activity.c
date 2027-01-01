@@ -64,24 +64,33 @@ static gint64 parse_mute_duration(const char *str)
 {
 	char *endp = NULL;
 	long val;
+	gint64 mult;
+	/* Cap at 365 days to prevent gint64 overflow when converting to usec */
+	const gint64 max_secs = (gint64) 365 * 86400;
 
 	if (str == NULL || *str == '\0')
 		return 30 * 60; /* default 30m */
 	if (g_ascii_strcasecmp(str, "forever") == 0 || g_strcmp0(str, "0") == 0)
 		return 0;
 
+	errno = 0;
 	val = strtol(str, &endp, 10);
-	if (endp == str || val < 0)
+	if (errno == ERANGE || endp == str || val < 0)
 		return -1;
 	if (*endp == '\0' || g_ascii_strcasecmp(endp, "m") == 0)
-		return (gint64) val * 60;
-	if (g_ascii_strcasecmp(endp, "s") == 0)
-		return (gint64) val;
-	if (g_ascii_strcasecmp(endp, "h") == 0)
-		return (gint64) val * 3600;
-	if (g_ascii_strcasecmp(endp, "d") == 0)
-		return (gint64) val * 86400;
-	return -1;
+		mult = 60;
+	else if (g_ascii_strcasecmp(endp, "s") == 0)
+		mult = 1;
+	else if (g_ascii_strcasecmp(endp, "h") == 0)
+		mult = 3600;
+	else if (g_ascii_strcasecmp(endp, "d") == 0)
+		mult = 86400;
+	else
+		return -1;
+
+	if ((gint64) val > max_secs / mult)
+		return -1;
+	return (gint64) val * mult;
 }
 
 static WINDOW_REC *resolve_window_arg(const char *arg, SERVER_REC *server)
@@ -366,6 +375,11 @@ static void cmd_find(const char *data, SERVER_REC *server, WI_ITEM_REC *item)
 
 	needle = g_ascii_strdown(data, -1);
 	g_strstrip(needle);
+	if (*needle == '\0') {
+		g_free(needle);
+		printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "Usage: /FIND <channel|nick|network|number>");
+		return;
+	}
 
 	num = strtol(needle, &endp, 10);
 	if (endp != needle && *endp == '\0' && num > 0) {
