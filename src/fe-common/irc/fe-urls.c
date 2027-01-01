@@ -104,7 +104,8 @@ static void collect_urls_from_text(SERVER_REC *server, const char *target, const
 			break;
 
 		end = hit;
-		while (*end != '\0' && (unsigned char) *end > 0x20 && *end != '<' && *end != '>')
+		while (*end != '\0' && (unsigned char) *end > 0x20 &&
+		       (unsigned char) *end != 0x7f && *end != '<' && *end != '>')
 			end++;
 
 		url = g_strndup(hit, (gsize) (end - hit));
@@ -115,6 +116,9 @@ static void collect_urls_from_text(SERVER_REC *server, const char *target, const
 				key = bucket_key(server->tag, target);
 				q = g_hash_table_lookup(url_buckets, key);
 				if (q == NULL) {
+					/* Bound total buckets on long-running sessions / PM spam */
+					if (g_hash_table_size(url_buckets) >= 256)
+						g_hash_table_remove_all(url_buckets);
 					q = g_queue_new();
 					g_hash_table_insert(url_buckets, key, q);
 					key = NULL;
@@ -185,6 +189,10 @@ static void cmd_urls(const char *data, SERVER_REC *server, WI_ITEM_REC *item)
 	}
 
 	target = window_item_get_target(item);
+	if (target == NULL || *target == '\0') {
+		printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "urls: no active channel or query");
+		return;
+	}
 	key = bucket_key(server->tag, target);
 
 	if (data != NULL && g_ascii_strcasecmp(data, "clear") == 0) {

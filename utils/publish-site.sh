@@ -32,7 +32,9 @@ done
 while IFS= read -r line; do
     sum=${line%%  *}
     file=${line#*  }
-    [ -n "$sum" ] && [ -n "$file" ] || continue
+    if [ -z "$sum" ] || [ -z "$file" ]; then
+        continue
+    fi
     for page in index.html pl/index.html; do
         if ! grep -q "$sum" "$PAGES_DIR/$page"; then
             printf 'FAIL: %s missing sha256 %s (%s)\n' "$page" "$sum" "$file" >&2

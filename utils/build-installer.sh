@@ -15,7 +15,7 @@ case "${1:-}" in
         ;;
 esac
 
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+ROOT=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 PARTS_DIR="$ROOT/utils/installer"
 OUT="$ROOT/shellter-install.sh"
 
