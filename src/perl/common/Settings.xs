@@ -12,6 +12,11 @@ static void perl_settings_add(const char *key)
 	script = perl_script_find_package(perl_get_package());
 	g_return_if_fail(script != NULL);
 
+	/* Do not claim ownership of settings already registered by C core
+	 * or another script, so unloading this script will not delete them. */
+	if (settings_get_record(key) != NULL)
+		return;
+
 	list = g_hash_table_lookup(perl_settings, script);
         list = g_slist_append(list, g_strdup(key));
 	g_hash_table_insert(perl_settings, script, list);

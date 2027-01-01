@@ -268,12 +268,10 @@ static void cmd_pmguard(const char *data, SERVER_REC *server, WI_ITEM_REC *item)
 		printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "%s", line);
 		g_free(line);
 	} else if (g_ascii_strcasecmp(sub, "ctcp") == 0 && args[1] != NULL && *args[1] != '\0') {
-		char *mode = g_strstrip(g_strdup(args[1]));
-		if (g_ascii_strcasecmp(mode, "off") == 0 ||
-		    g_ascii_strcasecmp(mode, "limit") == 0 ||
-		    g_ascii_strcasecmp(mode, "strict") == 0 ||
-		    g_ascii_strcasecmp(mode, "block") == 0) {
-			settings_set_str("pmguard_ctcp", mode);
+		char *raw = g_strstrip(g_strdup(args[1]));
+		char *mode = g_ascii_strdown(raw, -1);
+		g_free(raw);
+		if (settings_set_choice("pmguard_ctcp", mode)) {
 			printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "pmguard: ctcp policy set to %s",
 			          mode);
 		} else {
@@ -283,20 +281,24 @@ static void cmd_pmguard(const char *data, SERVER_REC *server, WI_ITEM_REC *item)
 		g_free(mode);
 	} else if (g_ascii_strcasecmp(sub, "allow") == 0 && args[1] != NULL && *args[1] != '\0') {
 		char *nick = g_strstrip(g_strdup(args[1]));
-		char *key = nick_key(nick);
-		g_hash_table_replace(allow_nicks, key, GINT_TO_POINTER(1));
-		line = g_strdup_printf("pmguard: allowed %s", nick);
-		printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "%s", line);
-		g_free(line);
+		if (*nick != '\0') {
+			char *key = nick_key(nick);
+			g_hash_table_replace(allow_nicks, key, GINT_TO_POINTER(1));
+			line = g_strdup_printf("pmguard: allowed %s", nick);
+			printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "%s", line);
+			g_free(line);
+		}
 		g_free(nick);
 	} else if (g_ascii_strcasecmp(sub, "block") == 0 && args[1] != NULL && *args[1] != '\0') {
 		char *nick = g_strstrip(g_strdup(args[1]));
-		char *key = nick_key(nick);
-		g_hash_table_remove(allow_nicks, key);
-		g_free(key);
-		line = g_strdup_printf("pmguard: removed %s from allowlist", nick);
-		printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "%s", line);
-		g_free(line);
+		if (*nick != '\0') {
+			char *key = nick_key(nick);
+			g_hash_table_remove(allow_nicks, key);
+			g_free(key);
+			line = g_strdup_printf("pmguard: removed %s from allowlist", nick);
+			printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "%s", line);
+			g_free(line);
+		}
 		g_free(nick);
 	} else if (g_ascii_strcasecmp(sub, "list") == 0) {
 		GList *l;
@@ -324,7 +326,7 @@ static void cmd_pmguard(const char *data, SERVER_REC *server, WI_ITEM_REC *item)
 		printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP, "pmguard: quarantine cleared");
 	} else {
 		printtext(NULL, NULL, MSGLEVEL_CLIENTCRAP,
-		          "Usage: /PMGUARD [status | list | allow <nick> | block <nick> | clear]");
+		          "Usage: /PMGUARD [status | list | allow <nick> | block <nick> | ctcp <off|limit|strict|block> | clear]");
 	}
 
 	g_strfreev(args);
