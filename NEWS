@@ -1,3 +1,28 @@
+shellter-v2027.1.0 2027-01-01	y-o-o-z <https://github.com/y-o-o-z/erssi>
+	erssi Shellter Edition 2027.1.0
+
+	The first 2027 release — a stability, security and polish release
+	following a full code review. It fixes GLib warning formatting in
+	the Shellter themes, prevents Perl script unload from removing
+	built-in C settings, and hardens /PMGUARD, /MUTE, /FIND, /URLS,
+	activity-sorted nicklists, and RPE2E SAS codes.
+
+	+ Fixed
+	  - Show the full warning message ($2) in glib_error in both
+	    shellter and shellter-light themes (instead of truncating to
+	    "default warning")
+	  - Prevent /script unload from deleting built-in C settings when
+	    a Perl script calls Irssi::settings_add_* on an existing key
+	  - Normalize case and validate choice values in /PMGUARD ctcp,
+	    reject whitespace-only nicks in /PMGUARD allow/block, and
+	    document ctcp in /PMGUARD usage
+	  - Prevent gint64 overflow in /MUTE duration parsing (cap at 365d)
+	    and handle whitespace-only /FIND cleanly
+	  - Bound per-channel nicklist activity tracking and /URLS bucket
+	    tables on long-running sessions, exclude DEL (0x7f) from URLs,
+	    and guard NULL targets in /URLS
+	  - Normalize hex case in RPE2E 6-digit SAS code derivation
+
 shellter-v2026.12.11 2026-12-30	y-o-o-z <https://github.com/y-o-o-z/erssi>
 	erssi Shellter Edition 2026.12.11
 
